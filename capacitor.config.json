@@ -1,0 +1,18 @@
+{
+  "appId": "com.molookclash.app",
+  "appName": "ملوك كلاش",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#090807"
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#090807",
+    "preferredContentMode": "mobile"
+  }
+}

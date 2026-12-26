@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import { calculateVillage, parseCoCExportJson, COC_DB, formatDurationAr, formatCountdown } from '../src/lib/cocEngine';
+import type { RawCoCExport } from '../src/types/village';
+
+const nowMs = Date.now();
+const nowSec = Math.floor(nowMs / 1000);
+
+// 1. Test real-format TH16 village with Walls (1000010), Supercharged building, active timers, merged defenses
+const th16Sample: RawCoCExport = {
+  tag: '#TESTTH16',
+  timestamp: nowSec,
+  buildings: [
+    { data: 1000001, lvl: 16 }, // Town Hall 16
+    { data: 1000010, lvl: 17, cnt: 325 }, // 325 Walls - MUST BE EXCLUDED!
+    // Merged TH16 defenses (2 Ricochet Cannons consume 4 Cannons, 2 Multi-Archer consume 4 Archer Towers)
+    { data: 1000085, lvl: 2, cnt: 2 }, // Ricochet Cannon max TH16 = 2
+    { data: 1000008, lvl: 21, cnt: 3 }, // Remaining 3 Cannons max = 21
+    { data: 1000084, lvl: 2, cnt: 2 }, // Multi-Archer Tower max TH16 = 2
+    { data: 1000009, lvl: 21, cnt: 4 }, // Remaining 4 Archer Towers max = 21
+    // Defense currently upgrading from 9 to 10 (max TH16 = 10), 2 days left
+    { data: 1000027, lvl: 9, timer: 172800 }, // Inferno Tower 1 upgrading
+    { data: 1000027, lvl: 9, cnt: 2 }, // 2 more Inferno Towers needing lvl 10
+    // Supercharged building at max TH16 level with active supercharge timer -> MUST BE EXCLUDED from max time!
+    { data: 1000004, lvl: 16, supercharge: 1, timer: 86400 }, // Gold Mine supercharging
+    { data: 1000004, lvl: 16, cnt: 6 },
+    // Eagle Artillery max TH16 = 7
+    { data: 1000031, lvl: 7 },
+    // Monolith lvl 2 (max TH16 = 3)
+    { data: 1000077, lvl: 2 },
+    // Lab lvl 14 (max TH16)
+    { data: 1000007, lvl: 14 },
+    // Hero Hall lvl 10 (max TH16)
+    { data: 1000071, lvl: 10 },
+    // Pet House lvl 10 (max TH16)
+    { data: 1000068, lvl: 10 },
+    // 5 Builder huts maxed
+    { data: 1000015, lvl: 6, cnt: 5 },
+  ],
+  traps: [
+    { data: 12000000, lvl: 12, cnt: 8 },
+  ],
+  heroes: [
+    { data: 28000000, lvl: 90, timer: 43200 }, // BK upgrading 90->91 (12h left), max TH16 = 95
+    { data: 28000001, lvl: 95 }, // AQ maxed at TH16
+  ],
+  units: [
+    { data: 4000008, lvl: 10, timer: 259200 }, // Dragon upgrading 10->11 (3d left), max TH16 = 11
+    { data: 4000000, lvl: 12 },
+  ],
+  spells: [
+    { data: 26000002, lvl: 6 }, // Rage Spell max TH16
+  ],
+  pets: [
+    { data: 73000003, lvl: 10, timer: 129600 }, // Unicorn upgrading 10->11 (1.5d left), max TH16 = 10/15
+  ],
+};
+
+// Test JSON parsing
+const parsed = parseCoCExportJson(JSON.stringify(th16Sample));
+assert.equal(parsed.ok, true, 'Should parse valid TH16 JSON');
+
+// Calculate with 0% Gold Pass and 6 builders
+const calc0 = calculateVillage(th16Sample, { builders: 6, goldPass: 0 }, nowMs, nowMs);
+// Calculate with 20% Gold Pass and 6 builders
+const calc20 = calculateVillage(th16Sample, { builders: 6, goldPass: 20 }, nowMs, nowMs);
+// Calculate with 0% Gold Pass and 5 builders
+const calc5b = calculateVillage(th16Sample, { builders: 5, goldPass: 0 }, nowMs, nowMs);
+
+console.log('=== TH16 TEST RESULTS ===');
+console.log('TH:', calc0.townHallLevel, '| Tag:', calc0.tag);
+console.log('Excluded Walls:', calc0.excludedWallsCount, '| Excluded Supercharge:', calc0.excludedSuperchargeCount);
+console.log('Builder Raw Days (0%):', (calc0.builderTotalSecondsRaw / 86400).toFixed(2));
+console.log('Builder Parallel 6b (0%):', formatDurationAr(calc0.maxTimeWithoutLabSeconds));
+console.log('Builder Parallel 5b (0%):', formatDurationAr(calc5b.maxTimeWithoutLabSeconds));
+console.log('Builder Parallel 6b (20%):', formatDurationAr(calc20.maxTimeWithoutLabSeconds));
+console.log('Lab Days (0%):', (calc0.labTotalSeconds / 86400).toFixed(2));
+console.log('Lab Days (20%):', (calc20.labTotalSeconds / 86400).toFixed(2));
+console.log('Pet Days (0%):', (calc0.petHouseTotalSeconds / 86400).toFixed(2));
+console.log('Max WITH Lab (0%, 6b):', formatDurationAr(calc0.maxTimeWithLabSeconds));
+console.log('Max WITHOUT Lab (0%, 6b):', formatDurationAr(calc0.maxTimeWithoutLabSeconds));
+console.log('Gold Pass Savings Builder (20%):', formatDurationAr(calc20.builderSavingsSeconds));
+console.log('Active timers:', calc0.activeTimers.map(t => `${t.name} (${t.track}, super=${t.isSupercharge}): ${formatCountdown(t.initialRemainingSeconds)}`));
+console.log('Progress %:', calc0.overallProgressPercent.toFixed(1) + '%');
+
+// Verify invariants!
+assert.equal(calc0.excludedWallsCount, 325, 'Must count & exclude 325 walls');
+assert.equal(calc0.entities.some(e => e.dataId === 1000010), false, 'Walls must NOT appear in entity progress list');
+assert.ok(calc0.maxTimeWithoutLabSeconds > 0, 'Builder max time must be > 0');
+assert.ok(calc0.maxTimeWithLabSeconds >= calc0.maxTimeWithoutLabSeconds, 'With Lab must be >= Without Lab');
+assert.ok(calc20.maxTimeWithoutLabSeconds < calc0.maxTimeWithoutLabSeconds, '20% Gold Pass must reduce unstarted builder time');
+assert.ok(calc5b.maxTimeWithoutLabSeconds > calc0.maxTimeWithoutLabSeconds, '5 builders must take longer than 6 builders');
+
+// Ensure supercharge timer is labeled supercharge and excluded from builder time
+const superTimer = calc0.activeTimers.find(t => t.dataId === 1000004);
+assert.ok(superTimer && superTimer.isSupercharge, 'Supercharge Gold Mine timer must be flagged as supercharge');
+
+// Ensure merged defenses did NOT create phantom missing Cannons or Archer Towers!
+const cannonRow = calc0.entities.find(e => e.dataId === 1000008);
+const archerRow = calc0.entities.find(e => e.dataId === 1000009);
+assert.equal(cannonRow?.missingCount, 0, 'Cannons must NOT be marked missing when merged into Ricochet Cannons');
+assert.equal(archerRow?.missingCount, 0, 'Archer Towers must NOT be marked missing when merged into Multi-Archer Towers');
+assert.equal(cannonRow?.remainingSecondsBase, 0, 'Maxed Cannons must have 0 remaining seconds');
+assert.equal(archerRow?.remainingSecondsBase, 0, 'Maxed Archer Towers must have 0 remaining seconds');
+
+// 2. Test TH17 Inferno Artillery weapon calculation (lvl 1 -> lvl 5)
+const th17WeaponTest: RawCoCExport = {
+  tag: '#TH17W',
+  timestamp: nowSec,
+  buildings: [
+    { data: 1000001, lvl: 17, weapon: 1 }, // 6+7+8+10 = 31 days weapon upgrade remaining!
+    { data: 1000010, lvl: 18, cnt: 325 },
+  ],
+};
+const calc17 = calculateVillage(th17WeaponTest, { builders: 1, goldPass: 0 }, nowMs, nowMs);
+const thRow = calc17.entities.find(e => e.dataId === 1000001);
+console.log('\n=== TH17 WEAPON TEST ===');
+console.log('TH17 weapon lvl:', calc17.townHallWeaponLevel, '/', calc17.townHallWeaponMax, 'remaining days:', (thRow!.remainingSecondsBase / 86400).toFixed(1));
+assert.equal(thRow?.remainingSecondsBase, (6 + 7 + 8 + 10) * 86400, 'TH17 weapon 1->5 must equal 31 days exact');
+
+// 3. Test maxed TH18 village (should yield 0s remaining everywhere!)
+const maxedBuildings: { data: number; lvl: number; cnt?: number }[] = [
+  { data: 1000001, lvl: 18 },
+  { data: 1000010, lvl: 19, cnt: 325 },
+];
+const maxedHeroes: { data: number; lvl: number }[] = [];
+const maxedUnits: { data: number; lvl: number }[] = [];
+const maxedSpells: { data: number; lvl: number }[] = [];
+const maxedSiege: { data: number; lvl: number }[] = [];
+const maxedPets: { data: number; lvl: number }[] = [];
+const maxedTraps: { data: number; lvl: number; cnt?: number }[] = [];
+const maxedGuardians: { data: number; lvl: number; cnt?: number }[] = [];
+
+for (const e of Object.values(COC_DB.entities)) {
+  const maxL = e.maxLevelByTH['18'] || 0;
+  if (maxL === 0) continue;
+  const avail = e.availByTH?.['18'];
+  const cnt = avail ? (avail.countAfterMerges ?? avail.count) : 1;
+  if (cnt <= 0) continue;
+  if (e.category === 'hero') maxedHeroes.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'troop') maxedUnits.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'spell') maxedSpells.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'siege') maxedSiege.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'pet') maxedPets.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'trap') maxedTraps.push({ data: e.dataId, lvl: maxL, cnt });
+  else if (e.category === 'guardian') maxedGuardians.push({ data: e.dataId, lvl: maxL, cnt });
+  else maxedBuildings.push({ data: e.dataId, lvl: maxL, cnt });
+}
+
+const maxTh18 = calculateVillage(
+  {
+    tag: '#MAXTH18',
+    timestamp: nowSec,
+    buildings: maxedBuildings,
+    traps: maxedTraps,
+    guardians: maxedGuardians,
+    heroes: maxedHeroes,
+    units: maxedUnits,
+    spells: maxedSpells,
+    siege_machines: maxedSiege,
+    pets: maxedPets,
+  },
+  { builders: 6, goldPass: 0 },
+  nowMs,
+  nowMs
+);
+
+console.log('\n=== MAXED TH18 TEST ===');
+console.log('Builder remaining sec:', maxTh18.maxTimeWithoutLabSeconds);
+console.log('Lab remaining sec:', maxTh18.labTotalSeconds);
+console.log('Pet remaining sec:', maxTh18.petHouseTotalSeconds);
+console.log('Overall progress %:', maxTh18.overallProgressPercent.toFixed(2) + '%');
+assert.equal(maxTh18.maxTimeWithoutLabSeconds, 0, 'Maxed TH18 must have 0s builder time remaining');
+assert.equal(maxTh18.labTotalSeconds, 0, 'Maxed TH18 must have 0s lab time remaining');
+assert.equal(maxTh18.petHouseTotalSeconds, 0, 'Maxed TH18 must have 0s pet time remaining');
+assert.equal(Math.round(maxTh18.overallProgressPercent), 100, 'Maxed TH18 must be 100% complete');
+
+// 4. Test invalid JSON error handling
+const bad1 = parseCoCExportJson('');
+const bad2 = parseCoCExportJson('{not json');
+const bad3 = parseCoCExportJson('{"hello":"world"}');
+assert.equal(bad1.ok, false);
+assert.equal(bad2.ok, false);
+assert.equal(bad3.ok, false);
+
+// 5. Verify live timer ticking (10 seconds later!)
+const calcLater = calculateVillage(th16Sample, { builders: 6, goldPass: 0 }, nowMs, nowMs + 10_000);
+const bkBefore = Math.max(0, Math.round((calc0.activeTimers.find(t => t.dataId === 28000000)!.endTimeMs - nowMs) / 1000));
+const bkAfter = Math.max(0, Math.round((calcLater.activeTimers.find(t => t.dataId === 28000000)!.endTimeMs - (nowMs + 10_000)) / 1000));
+assert.equal(bkBefore - bkAfter, 10, 'Live countdown must decrease by exact 10 seconds');
+
+// 6. Test case where Lab > Builders (so WITH LAB > WITHOUT LAB!)
+const labBottleneckSample: RawCoCExport = {
+  tag: '#LABMAX',
+  timestamp: nowSec,
+  buildings: maxedBuildings.filter(b => b.data !== 1000001).concat([{ data: 1000001, lvl: 18 }]),
+  traps: maxedTraps,
+  guardians: maxedGuardians,
+  heroes: maxedHeroes,
+  units: [{ data: 4000008, lvl: 1 }], // Only Dragon lvl 1 -> huge lab queue!
+  spells: [{ data: 26000000, lvl: 1 }],
+  siege_machines: maxedSiege,
+  pets: maxedPets,
+};
+const calcLabBottleneck = calculateVillage(labBottleneckSample, { builders: 6, goldPass: 0 }, nowMs, nowMs);
+console.log('\n=== LAB BOTTLENECK TEST ===');
+console.log('WITHOUT Lab (Builders):', formatDurationAr(calcLabBottleneck.maxTimeWithoutLabSeconds));
+console.log('WITH Lab (Parallel):', formatDurationAr(calcLabBottleneck.maxTimeWithLabSeconds));
+console.log('Lab extra beyond builders:', formatDurationAr(calcLabBottleneck.labExtraBeyondBuildersSeconds));
+assert.equal(calcLabBottleneck.maxTimeWithoutLabSeconds, 0);
+assert.ok(calcLabBottleneck.maxTimeWithLabSeconds > 0, 'With Lab must reflect remaining Lab queue');
+assert.equal(calcLabBottleneck.maxTimeWithLabSeconds, calcLabBottleneck.labTotalSeconds);
+
+console.log('\nALL REAL CALCULATION TESTS PASSED!');

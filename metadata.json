@@ -1,0 +1,6 @@
+{
+  "name": "ملوك كلاش — حاسبة القرى",
+  "description": "تطبيق عربي ملكي لمتابعة 5 قرى Clash of Clans مع استيراد JSON فوري، عدّادات العمال بالثواني، وحساب وقت الماكس مع المختبر وبدونه مع استثناء الجدران والسوبر تشارج.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
