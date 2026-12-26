@@ -161,6 +161,14 @@ export interface CategorySummary {
   progressPercent: number;
 }
 
+export interface UnmappedExportEntry {
+  dataId: number;
+  group: 'buildings' | 'traps' | 'guardians' | 'heroes' | 'units' | 'spells' | 'siege_machines' | 'pets';
+  level: number;
+  count: number;
+  timer: number;
+}
+
 export interface VillageCalculation {
   tag: string;
   townHallLevel: number;
@@ -209,4 +217,5 @@ export interface VillageCalculation {
   categories: CategorySummary[];
   totalUpgradesRemaining: number;
   warnings: string[];
+  unmappedItems: UnmappedExportEntry[];
 }

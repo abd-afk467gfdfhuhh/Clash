@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Castle, Shield, FlaskConical, Crown, Hammer, Sparkles } from 'lucide-react';
 import type { EntityCategory } from '../types/village';
 
@@ -19,17 +19,43 @@ interface BuildingArtProps {
   imgClassName?: string;
 }
 
+function getCategoryArtwork(category?: EntityCategory): string {
+  switch (category) {
+    case 'town-hall':
+      return ROYAL_ART.townHall;
+    case 'defense':
+    case 'guardian':
+    case 'trap':
+      return ROYAL_ART.defense;
+    case 'troop':
+    case 'spell':
+    case 'siege':
+    case 'pet':
+      return ROYAL_ART.laboratory;
+    case 'hero':
+      return ROYAL_ART.hero;
+    default:
+      return ROYAL_ART.builder;
+  }
+}
+
 export const BuildingArt: React.FC<BuildingArtProps> = ({
   src,
   alt,
   category,
-  className = 'w-12 h-12 rounded-xl bg-[#0D0B09] border border-[#D4AF37]/15 flex items-center justify-center overflow-hidden shrink-0',
+  className = 'w-12 h-12 rounded-xl bg-[#080C15] border border-[#24324E] flex items-center justify-center overflow-hidden shrink-0',
   imgClassName = 'w-full h-full object-contain p-1',
 }) => {
   const [failed, setFailed] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    setFallbackFailed(false);
+  }, [src, category]);
 
   const renderFallbackIcon = () => {
-    const iconCls = 'w-5 h-5 text-[#D4AF37]/80';
+    const iconCls = 'w-5 h-5 text-[#38BDF8]';
     switch (category) {
       case 'town-hall':
         return <Castle className={iconCls} />;
@@ -49,7 +75,10 @@ export const BuildingArt: React.FC<BuildingArtProps> = ({
     }
   };
 
-  if (!src || failed) {
+  const resolvedSrc = !src || failed ? getCategoryArtwork(category) : src;
+  const showLucide = (!src || failed) && fallbackFailed;
+
+  if (showLucide) {
     return (
       <div className={className} aria-label={alt}>
         {renderFallbackIcon()}
@@ -60,12 +89,22 @@ export const BuildingArt: React.FC<BuildingArtProps> = ({
   return (
     <div className={className}>
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt}
         referrerPolicy="no-referrer"
         loading="lazy"
-        onError={() => setFailed(true)}
-        className={imgClassName}
+        onError={() => {
+          if (!src || failed) {
+            setFallbackFailed(true);
+          } else {
+            setFailed(true);
+          }
+        }}
+        className={
+          !src || failed
+            ? 'w-full h-full object-cover opacity-95'
+            : imgClassName
+        }
       />
     </div>
   );

@@ -8,6 +8,7 @@ import type {
   EntityProgressRow,
   RawCoCExport,
   RawExportItem,
+  UnmappedExportEntry,
   VillageCalculation,
   VillageSettings,
 } from '../types/village';
@@ -22,9 +23,11 @@ const RICOCHET_CANNON_ID = 1000085;
 const MULTI_ARCHER_TOWER_ID = 1000084;
 const MULTI_GEAR_TOWER_ID = 1000079;
 const SUPER_WIZARD_TOWER_ID = 1000102;
+const FIRECRACKER_TOWER_ID = 1900001; // synthetic ID until official TH19 export dataId is published
 const CANNON_ID = 1000008;
 const ARCHER_TOWER_ID = 1000009;
 const WIZARD_TOWER_ID = 1000011;
+const SCATTERSHOT_ID = 1000067;
 
 export const CATEGORY_LABELS_AR: Record<EntityCategory, string> = {
   'town-hall': 'قاعة المدينة',
@@ -146,11 +149,13 @@ function getMergedConsumedMap(items: RawExportItem[]): Record<number, number> {
   const multiArcher = countOf(MULTI_ARCHER_TOWER_ID);
   const multiGear = countOf(MULTI_GEAR_TOWER_ID);
   const superWizard = countOf(SUPER_WIZARD_TOWER_ID);
+  const firecracker = countOf(FIRECRACKER_TOWER_ID);
 
   return {
     [CANNON_ID]: ricochet * 2 + multiGear * 1,
-    [ARCHER_TOWER_ID]: multiArcher * 2 + multiGear * 1,
+    [ARCHER_TOWER_ID]: multiArcher * 2 + multiGear * 1 + firecracker * 1,
     [WIZARD_TOWER_ID]: superWizard * 2,
+    [SCATTERSHOT_ID]: firecracker * 1,
   };
 }
 
@@ -213,24 +218,44 @@ export function calculateVillage(
   }
 
   // Group all home village raw entries by dataId (excluding walls)
-  const allGroups: { list: RawExportItem[]; fallbackTrack: 'builder' | 'lab' | 'pet' }[] = [
-    { list: buildings, fallbackTrack: 'builder' },
-    { list: traps, fallbackTrack: 'builder' },
-    { list: guardians, fallbackTrack: 'builder' },
-    { list: heroes, fallbackTrack: 'builder' },
-    { list: units, fallbackTrack: 'lab' },
-    { list: spells, fallbackTrack: 'lab' },
-    { list: siegeMachines, fallbackTrack: 'lab' },
-    { list: pets, fallbackTrack: 'pet' },
+  const allGroups: {
+    group: UnmappedExportEntry['group'];
+    list: RawExportItem[];
+    fallbackTrack: 'builder' | 'lab' | 'pet';
+    fallbackCategory: EntityCategory;
+  }[] = [
+    { group: 'buildings', list: buildings, fallbackTrack: 'builder', fallbackCategory: 'defense' },
+    { group: 'traps', list: traps, fallbackTrack: 'builder', fallbackCategory: 'trap' },
+    { group: 'guardians', list: guardians, fallbackTrack: 'builder', fallbackCategory: 'guardian' },
+    { group: 'heroes', list: heroes, fallbackTrack: 'builder', fallbackCategory: 'hero' },
+    { group: 'units', list: units, fallbackTrack: 'lab', fallbackCategory: 'troop' },
+    { group: 'spells', list: spells, fallbackTrack: 'lab', fallbackCategory: 'spell' },
+    { group: 'siege_machines', list: siegeMachines, fallbackTrack: 'lab', fallbackCategory: 'siege' },
+    { group: 'pets', list: pets, fallbackTrack: 'pet', fallbackCategory: 'pet' },
   ];
 
   const itemsByDataId = new Map<number, RawExportItem[]>();
-  for (const group of allGroups) {
-    for (const item of group.list) {
+  const itemMetaByDataId = new Map<
+    number,
+    {
+      group: UnmappedExportEntry['group'];
+      track: 'builder' | 'lab' | 'pet';
+      category: EntityCategory;
+    }
+  >();
+  for (const g of allGroups) {
+    for (const item of g.list) {
       if (!item || typeof item.data !== 'number') continue;
       const id = Number(item.data);
       if (id === WALL_DATA_ID) continue; // Strictly exclude walls
-      if (!itemsByDataId.has(id)) itemsByDataId.set(id, []);
+      if (!itemsByDataId.has(id)) {
+        itemsByDataId.set(id, []);
+        itemMetaByDataId.set(id, {
+          group: g.group,
+          track: g.fallbackTrack,
+          category: g.fallbackCategory,
+        });
+      }
       itemsByDataId.get(id)!.push(item);
     }
   }
@@ -238,6 +263,12 @@ export function calculateVillage(
   const mergedConsumed = getMergedConsumedMap([...buildings, ...guardians]);
   const activeTimers: ActiveTimer[] = [];
   const entityRows: EntityProgressRow[] = [];
+  const unmappedItems: UnmappedExportEntry[] = [];
+  const knownDbDataIds = new Set<number>([
+    WALL_DATA_ID,
+    TOWN_HALL_DATA_ID,
+    ...Object.values(COC_DB.entities).map((e) => e.dataId),
+  ]);
 
   // Process Town Hall weapon upgrade (e.g., TH17 Inferno Artillery)
   const thWeaponDef = COC_DB.townHall.weaponByTH[String(townHallLevel)];
@@ -447,7 +478,7 @@ export function calculateVillage(
           category: entity.category,
           track: entity.track,
           fromLevel: inst.lvl,
-          toLevel: isSuper ? inst.lvl : Math.min(effectiveMaxLvl, inst.lvl + 1),
+          toLevel: isSuper ? inst.lvl : inst.lvl + 1,
           initialRemainingSeconds: inst.timer,
           endTimeMs,
           isSupercharge: isSuper,
@@ -535,6 +566,120 @@ export function calculateVillage(
       isMaxed: remainingBase === 0,
       upgradingCount,
     });
+  }
+
+  // Capture ANY unmapped items from real JSON exports (e.g., new TH19 buildings whose official IDs aren't published yet)
+  // so ZERO active builder/lab/pet timers are ever dropped!
+  const unmappedLabelByGroup: Record<UnmappedExportEntry['group'], string> = {
+    buildings: 'مبنى',
+    traps: 'فخ',
+    guardians: 'حارس',
+    heroes: 'بطل',
+    units: 'قوة',
+    spells: 'تعويذة',
+    siege_machines: 'حصار',
+    pets: 'حيوان',
+  };
+  let unmappedActiveTimersCount = 0;
+  for (const [dataId, rawItems] of itemsByDataId.entries()) {
+    if (knownDbDataIds.has(dataId)) continue;
+    const meta = itemMetaByDataId.get(dataId);
+    if (!meta) continue;
+
+    let groupActiveLeft = 0;
+    let groupUpgrading = 0;
+    const groupLevels: number[] = [];
+
+    for (let idx = 0; idx < rawItems.length; idx++) {
+      const item = rawItems[idx];
+      const cnt = typeof item.cnt === 'number' && item.cnt > 0 ? Math.floor(item.cnt) : 1;
+      const lvl = Math.max(0, Math.floor(item.lvl || 0));
+      const timer = typeof item.timer === 'number' && item.timer > 0 ? Math.floor(item.timer) : 0;
+
+      unmappedItems.push({
+        dataId,
+        group: meta.group,
+        level: lvl,
+        count: cnt,
+        timer,
+      });
+
+      for (let i = 0; i < cnt; i++) {
+        groupLevels.push(lvl);
+      }
+
+      if (timer > 0) {
+        const endTimeMs = exportTimestampMs + timer * 1000;
+        const liveLeft = Math.max(0, Math.round((endTimeMs - nowMs) / 1000));
+        const labelAr = `${unmappedLabelByGroup[meta.group]} #${dataId}`;
+        activeTimers.push({
+          key: `unmapped-${dataId}-${idx}-${lvl}`,
+          dataId,
+          name: `New TH19 Item #${dataId}`,
+          nameAr: labelAr,
+          icon: null,
+          category: meta.category,
+          track: meta.track,
+          fromLevel: lvl,
+          toLevel: lvl + 1,
+          initialRemainingSeconds: timer,
+          endTimeMs,
+          isSupercharge: false,
+          note: 'تم رصد عدّاد البناء مباشرة من ملف JSON',
+        });
+
+        unmappedActiveTimersCount++;
+        groupUpgrading++;
+        groupActiveLeft += liveLeft;
+        totalUpgradesRemaining += 1;
+
+        if (meta.track === 'builder') {
+          builderBaseRaw += liveLeft;
+          builderDiscountedRaw += liveLeft;
+          builderPossibleTotal += liveLeft;
+        } else if (meta.track === 'lab') {
+          labBaseTotal += liveLeft;
+          labDiscountedTotal += liveLeft;
+          labPossibleTotal += liveLeft;
+        } else if (meta.track === 'pet') {
+          petBaseTotal += liveLeft;
+          petDiscountedTotal += liveLeft;
+          petPossibleTotal += liveLeft;
+        }
+      }
+    }
+
+    if (groupUpgrading > 0) {
+      entityRows.push({
+        dataId,
+        id: `unmapped-${dataId}`,
+        name: `New TH19 Item #${dataId}`,
+        nameAr: `${unmappedLabelByGroup[meta.group]} #${dataId}`,
+        category: meta.category,
+        track: meta.track,
+        icon: null,
+        maxLevelForTH: Math.max(...groupLevels, 0) + 1,
+        ownedCount: groupLevels.length,
+        expectedCount: groupLevels.length,
+        missingCount: 0,
+        levels: groupLevels,
+        minLevel: Math.min(...groupLevels),
+        maxCurrentLevel: Math.max(...groupLevels),
+        remainingSecondsBase: groupActiveLeft,
+        remainingSecondsDiscounted: groupActiveLeft,
+        remainingActiveSeconds: groupActiveLeft,
+        totalPossibleAtTH: Math.max(1, groupActiveLeft),
+        completedSecondsAtTH: 0,
+        isMaxed: false,
+        upgradingCount: groupUpgrading,
+      });
+    }
+  }
+
+  if (unmappedActiveTimersCount > 0) {
+    warnings.push(
+      `تم احتساب ${unmappedActiveTimersCount} ترقية جارية لمبانٍ جديدة من تحديث تاون 19 مباشرةً من ملف JSON.`
+    );
   }
 
   // Sort active timers soonest to finish first
@@ -648,6 +793,7 @@ export function calculateVillage(
     categories,
     totalUpgradesRemaining,
     warnings,
+    unmappedItems,
   };
 }
 

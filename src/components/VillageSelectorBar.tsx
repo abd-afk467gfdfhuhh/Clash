@@ -46,7 +46,7 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
             return (
               <div
                 key={slot.id}
-                className="flex items-center gap-1 rounded-xl bg-[#1B1713] border border-[#D4AF37] px-2 h-[44px]"
+                className="flex items-center gap-1 rounded-xl bg-[#131B2E] border border-[#38BDF8] px-2 h-[44px]"
               >
                 <input
                   type="text"
@@ -58,13 +58,13 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
                     if (e.key === 'Enter') commitEdit();
                     if (e.key === 'Escape') setEditingIndex(null);
                   }}
-                  className="w-28 bg-transparent text-sm font-bold text-[#F5EFE0] focus:outline-none"
+                  className="w-28 bg-transparent text-sm font-bold text-[#F8FAFC] focus:outline-none"
                   aria-label="اسم القرية"
                 />
                 <button
                   type="button"
                   onClick={commitEdit}
-                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#F0CE6E] hover:bg-[#D4AF37]/15"
+                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#38BDF8] hover:bg-[#38BDF8]/15"
                   aria-label="حفظ الاسم"
                 >
                   <Check className="w-4 h-4" />
@@ -72,7 +72,7 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingIndex(null)}
-                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#B8A88A] hover:bg-white/5"
+                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#94A3B8] hover:bg-white/5"
                   aria-label="إلغاء"
                 >
                   <X className="w-4 h-4" />
@@ -93,24 +93,24 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
                   onSelect(slot.id);
                 }
               }}
-              className={`group min-h-[44px] flex items-center gap-2 rounded-xl px-3.5 py-2 border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`group min-h-[44px] flex items-center gap-2 rounded-xl px-3.5 py-2 border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-[#D4AF37] border-[#F0CE6E] text-[#090807]'
-                  : 'bg-[#14110E] border-[#D4AF37]/15 text-[#F5EFE0] hover:border-[#D4AF37]/40'
+                  ? 'bg-gradient-to-l from-[#38BDF8] to-[#6366F1] border-[#7DD3FC]/60 text-white shadow-sm shadow-[#38BDF8]/20'
+                  : 'bg-[#131B2E] border-[#24324E] text-[#F8FAFC] hover:border-[#38BDF8]/50 hover:bg-[#18223A]'
               }`}
             >
               <span className="text-sm font-bold truncate max-w-[120px]">{slot.name}</span>
               {thEntry ? (
                 <span
                   className={`text-xs font-mono tabular-nums ${
-                    isActive ? 'text-[#090807]/75 font-semibold' : 'text-[#B8A88A]'
+                    isActive ? 'text-white/90 font-semibold' : 'text-[#38BDF8]'
                   }`}
                 >
                   TH{thEntry.lvl}
                 </span>
               ) : (
                 <span
-                  className={`text-xs ${isActive ? 'text-[#090807]/65' : 'text-[#7A6E58]'}`}
+                  className={`text-xs ${isActive ? 'text-white/80' : 'text-[#64748B]'}`}
                 >
                   فارغة
                 </span>
@@ -120,8 +120,8 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
                 onClick={(e) => startEdit(slot, e)}
                 className={`p-1 rounded-lg transition-colors ${
                   isActive
-                    ? 'text-[#090807]/70 hover:text-[#090807] hover:bg-black/10'
-                    : 'text-[#B8A88A]/60 hover:text-[#F0CE6E] hover:bg-white/5'
+                    ? 'text-white/80 hover:text-white hover:bg-white/15'
+                    : 'text-[#94A3B8]/70 hover:text-[#7DD3FC] hover:bg-white/5'
                 }`}
                 aria-label={`تعديل اسم ${slot.name}`}
               >

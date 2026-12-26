@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Search, CheckCircle2 } from 'lucide-react';
-import { CATEGORY_LABELS_AR, formatDurationAr } from '../lib/cocEngine';
+import { CATEGORY_LABELS_AR, COC_DB, formatDurationAr } from '../lib/cocEngine';
 import type { EntityCategory, EntityProgressRow, VillageCalculation } from '../types/village';
 import { BuildingArt, ROYAL_ART } from './BuildingArt';
 
@@ -55,6 +55,9 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
     mode === 'buildings' ? 'المباني والدفاعات والأبطال والفخاخ' : 'المختبر والحيوانات الأليفة';
 
   const renderLevelSummary = (row: EntityProgressRow) => {
+    if (row.category === 'town-hall' && calc.townHallWeaponMax === null) {
+      return `مستوى ${calc.townHallLevel} / ${COC_DB.maxTownHall}`;
+    }
     if (row.expectedCount === 1) {
       return `مستوى ${row.levels[0] ?? 0} / ${row.maxLevelForTH}`;
     }
@@ -66,22 +69,22 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
 
   return (
     <section aria-label={sectionTitle} className="space-y-4">
-      {/* Header strip with royal illustration */}
-      <div className="rounded-3xl bg-[#14110E] border border-[#D4AF37]/20 p-5 flex items-center justify-between gap-4">
+      {/* Header strip with illustration */}
+      <div className="rounded-3xl bg-[#131B2E] border border-[#24324E] p-5 flex items-center justify-between gap-4 shadow-lg shadow-black/20">
         <div className="min-w-0">
-          <h2 className="text-lg sm:text-xl font-bold text-[#F5EFE0]">{sectionTitle}</h2>
-          <p className="text-xs text-[#B8A88A] mt-1 tabular-nums">
+          <h2 className="text-lg sm:text-xl font-bold text-[#F8FAFC]">{sectionTitle}</h2>
+          <p className="text-xs text-[#94A3B8] mt-1 tabular-nums">
             {mode === 'buildings'
               ? 'صور المباني الحقيقية مع أوقات الترقية المتبقية (بدون الجدران والسوبر تشارج)'
               : 'ترقيات القوات والتعاويذ وآلات الحصار في المختبر، والحيوانات الأليفة في بيت الحيوانات'}
           </p>
         </div>
-        <div className="w-16 h-16 rounded-2xl bg-[#090807] border border-[#D4AF37]/20 p-1.5 shrink-0 hidden sm:block">
+        <div className="w-16 h-16 rounded-2xl bg-[#080C15] border border-[#24324E] overflow-hidden shrink-0 hidden sm:block">
           <img
             src={bannerArt}
             alt={sectionTitle}
             referrerPolicy="no-referrer"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-cover"
           />
         </div>
       </div>
@@ -89,24 +92,24 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
       {/* Controls: Search + Remaining toggle */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#B8A88A] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#94A3B8] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث بالاسم العربي أو الإنجليزي..."
-            className="w-full min-h-[44px] rounded-xl bg-[#14110E] border border-[#D4AF37]/20 pr-10 pl-4 text-sm text-[#F5EFE0] placeholder:text-[#7A6E58] focus:outline-none focus:border-[#D4AF37]"
+            className="w-full min-h-[44px] rounded-xl bg-[#131B2E] border border-[#24324E] pr-10 pl-4 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#38BDF8]"
           />
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#14110E] border border-[#D4AF37]/15 shrink-0">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#131B2E] border border-[#24324E] shrink-0">
           <button
             type="button"
             onClick={() => setOnlyRemaining(true)}
-            className={`min-h-[38px] px-4 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+            className={`min-h-[38px] px-4 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
               onlyRemaining
-                ? 'bg-[#D4AF37] text-[#090807]'
-                : 'text-[#B8A88A] hover:text-[#F5EFE0]'
+                ? 'bg-gradient-to-l from-[#38BDF8] to-[#6366F1] text-white'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             المتبقي فقط
@@ -114,10 +117,10 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
           <button
             type="button"
             onClick={() => setOnlyRemaining(false)}
-            className={`min-h-[38px] px-4 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+            className={`min-h-[38px] px-4 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
               !onlyRemaining
-                ? 'bg-[#D4AF37] text-[#090807]'
-                : 'text-[#B8A88A] hover:text-[#F5EFE0]'
+                ? 'bg-gradient-to-l from-[#38BDF8] to-[#6366F1] text-white'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
             }`}
           >
             الكل
@@ -133,8 +136,8 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
             onClick={() => setSelectedCat('all')}
             className={`min-h-[40px] px-4 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
               selectedCat === 'all'
-                ? 'bg-[#D4AF37]/15 border-[#D4AF37] text-[#F0CE6E]'
-                : 'bg-[#14110E] border-[#D4AF37]/15 text-[#B8A88A] hover:text-[#F5EFE0]'
+                ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#7DD3FC]'
+                : 'bg-[#131B2E] border-[#24324E] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#38BDF8]/40'
             }`}
           >
             الكل
@@ -146,8 +149,8 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
               onClick={() => setSelectedCat(cat)}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
                 selectedCat === cat
-                  ? 'bg-[#D4AF37]/15 border-[#D4AF37] text-[#F0CE6E]'
-                  : 'bg-[#14110E] border-[#D4AF37]/15 text-[#B8A88A] hover:text-[#F5EFE0]'
+                  ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-[#7DD3FC]'
+                  : 'bg-[#131B2E] border-[#24324E] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#38BDF8]/40'
               }`}
             >
               {CATEGORY_LABELS_AR[cat]}
@@ -158,9 +161,9 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
 
       {/* Entity Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-3xl bg-[#14110E] border border-[#D4AF37]/15 py-12 px-6 text-center">
-          <CheckCircle2 className="w-8 h-8 text-[#D4AF37] mx-auto mb-2" />
-          <p className="text-sm font-bold text-[#F5EFE0]">
+        <div className="rounded-3xl bg-[#131B2E] border border-[#24324E] py-12 px-6 text-center">
+          <CheckCircle2 className="w-8 h-8 text-[#34D399] mx-auto mb-2" />
+          <p className="text-sm font-bold text-[#F8FAFC]">
             {onlyRemaining
               ? 'جميع العناصر في هذا التصنيف مكتملة بالكامل!'
               : 'لا توجد نتائج مطابقة للبحث.'}
@@ -177,31 +180,42 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
             return (
               <article
                 key={row.dataId}
-                className="rounded-2xl bg-[#14110E] border border-[#D4AF37]/15 p-4 flex items-center gap-3.5 hover:border-[#D4AF37]/35 transition-colors"
+                className="rounded-2xl bg-[#131B2E] border border-[#24324E] p-4 flex items-center gap-3.5 hover:border-[#38BDF8]/40 hover:bg-[#18223A]/80 transition-colors"
               >
                 <BuildingArt
                   src={row.icon}
                   alt={row.nameAr}
                   category={row.category}
-                  className="w-16 h-16 rounded-xl bg-[#090807] border border-[#D4AF37]/15 flex items-center justify-center overflow-hidden shrink-0"
+                  className="w-16 h-16 rounded-xl bg-[#080C15] border border-[#24324E] flex items-center justify-center overflow-hidden shrink-0"
+                  imgClassName={
+                    row.icon?.endsWith('.jpg')
+                      ? 'w-full h-full object-cover'
+                      : 'w-full h-full object-contain p-1'
+                  }
                 />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[#F5EFE0] truncate">{row.nameAr}</h3>
-                      <div className="text-[11px] text-[#B8A88A] truncate tabular-nums">
+                      <h3 className="text-sm font-bold text-[#F8FAFC] truncate">{row.nameAr}</h3>
+                      <div className="text-[11px] text-[#94A3B8] truncate tabular-nums">
                         {CATEGORY_LABELS_AR[row.category]}
-                        <span className="mx-1.5 text-[#D4AF37]/40">·</span>
+                        <span className="mx-1.5 text-[#475569]">·</span>
                         {renderLevelSummary(row)}
                       </div>
                     </div>
 
                     <div className="text-left shrink-0 tabular-nums">
-                      {row.isMaxed ? (
-                        <span className="text-xs font-bold text-[#F0CE6E]">ماكس</span>
+                      {row.category === 'town-hall' &&
+                      row.isMaxed &&
+                      calc.townHallLevel < COC_DB.maxTownHall ? (
+                        <span className="text-xs font-bold text-[#FBBF24]">
+                          متاح TH{calc.townHallLevel + 1}
+                        </span>
+                      ) : row.isMaxed ? (
+                        <span className="text-xs font-bold text-[#34D399]">ماكس</span>
                       ) : (
-                        <span className="text-xs font-bold text-[#F0CE6E]">
+                        <span className="text-xs font-bold text-[#7DD3FC]">
                           {formatDurationAr(row.remainingSecondsDiscounted)}
                         </span>
                       )}
@@ -209,20 +223,20 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
                   </div>
 
                   {row.missingCount > 0 && (
-                    <div className="mt-1 text-[11px] text-[#D4AF37]">
+                    <div className="mt-1 text-[11px] text-[#FBBF24]">
                       ينقصك {row.missingCount} لم يُبنَ بعد عند TH{calc.townHallLevel}
                     </div>
                   )}
 
                   {row.upgradingCount > 0 && (
-                    <div className="mt-1 text-[11px] text-[#F0CE6E]">
+                    <div className="mt-1 text-[11px] text-[#34D399]">
                       قيد الترقية حالياً ({row.upgradingCount})
                     </div>
                   )}
 
-                  <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#090807] overflow-hidden">
+                  <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#080C15] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#D4AF37] transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-l from-[#34D399] via-[#38BDF8] to-[#6366F1] transition-all duration-300"
                       style={{ width: `${row.isMaxed ? 100 : Math.max(2, pct)}%` }}
                     />
                   </div>

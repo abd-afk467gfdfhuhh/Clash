@@ -27,19 +27,19 @@ const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowM
       : 100;
 
   return (
-    <div className="flex items-center gap-3.5 py-3.5 border-b border-[#D4AF37]/10 last:border-b-0">
+    <div className="flex items-center gap-3.5 py-3.5 border-b border-[#24324E]/70 last:border-b-0">
       <BuildingArt
         src={timer.icon}
         alt={timer.nameAr}
         category={timer.category}
-        className="w-12 h-12 rounded-xl bg-[#090807] border border-[#D4AF37]/20 flex items-center justify-center overflow-hidden shrink-0"
+        className="w-12 h-12 rounded-xl bg-[#080C15] border border-[#24324E] flex items-center justify-center overflow-hidden shrink-0"
       />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-sm font-bold text-[#F5EFE0] truncate">{timer.nameAr}</div>
+          <div className="text-sm font-bold text-[#F8FAFC] truncate">{timer.nameAr}</div>
           {isFinished ? (
-            <div className="text-sm font-semibold text-[#B8A88A] whitespace-nowrap shrink-0">
+            <div className="text-sm font-semibold text-[#34D399] whitespace-nowrap shrink-0">
               منتهي
             </div>
           ) : (
@@ -52,10 +52,10 @@ const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowM
                   key={tok.unit}
                   className="inline-flex items-baseline gap-[1px]"
                 >
-                  <span className="font-mono text-sm sm:text-base font-bold text-[#F0CE6E]">
+                  <span className="font-mono text-sm sm:text-base font-bold text-[#34D399]">
                     {tok.value}
                   </span>
-                  <span className="text-xs font-bold text-[#F5EFE0]/85">
+                  <span className="text-xs font-bold text-[#94A3B8]">
                     {tok.unit}
                   </span>
                 </span>
@@ -64,16 +64,16 @@ const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowM
           )}
         </div>
 
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#B8A88A] tabular-nums">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#94A3B8] tabular-nums">
           <span>
             {timer.isSupercharge
               ? `سوبر تشارج (مستوى ${timer.fromLevel})`
               : `مستوى ${timer.fromLevel} ← ${timer.toLevel}`}
           </span>
-          <span aria-hidden="true" className="text-[#D4AF37]/40">
+          <span aria-hidden="true" className="text-[#475569]">
             ·
           </span>
-          <span>
+          <span className={timer.track === 'lab' ? 'text-[#7DD3FC]' : timer.track === 'pet' ? 'text-[#C4B5FD]' : 'text-[#FBBF24]'}>
             {timer.track === 'lab'
               ? 'المختبر'
               : timer.track === 'pet'
@@ -82,7 +82,7 @@ const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowM
           </span>
           {!isFinished && (
             <>
-              <span aria-hidden="true" className="text-[#D4AF37]/40">
+              <span aria-hidden="true" className="text-[#475569]">
                 ·
               </span>
               <span>{formatTargetDateAr(timer.endTimeMs)}</span>
@@ -91,15 +91,17 @@ const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowM
         </div>
 
         {timer.isSupercharge && (
-          <div className="mt-1 text-[11px] text-[#B8A88A]">
+          <div className="mt-1 text-[11px] text-[#64748B]">
             ترقية سوبر تشارج (مستثناة من حساب وقت الماكس)
           </div>
         )}
 
-        <div className="mt-2 h-1.5 w-full rounded-full bg-[#090807] overflow-hidden">
+        <div className="mt-2 h-1.5 w-full rounded-full bg-[#080C15] overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              isFinished ? 'bg-[#B8A88A]/50' : 'bg-[#D4AF37]'
+              isFinished
+                ? 'bg-[#34D399]/60'
+                : 'bg-gradient-to-l from-[#34D399] via-[#38BDF8] to-[#6366F1]'
             }`}
             style={{ width: `${Math.max(4, elapsedFraction)}%` }}
           />
@@ -131,35 +133,35 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
   return (
     <section
       aria-label="عدّادات العمال بالثواني"
-      className="rounded-3xl bg-[#14110E] border border-[#D4AF37]/20 p-5 sm:p-6"
+      className="rounded-3xl bg-[#131B2E] border border-[#24324E] p-5 sm:p-6 shadow-lg shadow-black/20"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#D4AF37]/15">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#24324E]">
         <div>
-          <h2 className="text-lg font-bold text-[#F5EFE0]">عدّادات العمال المباشرة</h2>
-          <p className="text-xs text-[#B8A88A] mt-0.5 tabular-nums">
-            <span className="text-[#F0CE6E] font-semibold">
+          <h2 className="text-lg font-bold text-[#F8FAFC]">عدّادات العمال المباشرة</h2>
+          <p className="text-xs text-[#94A3B8] mt-0.5 tabular-nums">
+            <span className="text-[#34D399] font-semibold">
               {activeBuildersNow.length} / {calc.settings.builders} عمال مشغولون
             </span>
-            <span className="mx-1.5 text-[#D4AF37]/40">·</span>
+            <span className="mx-1.5 text-[#475569]">·</span>
             <span>{idleBuilders > 0 ? `${idleBuilders} بنّاء متاح` : 'الكل مشغول'}</span>
-            <span className="mx-1.5 text-[#D4AF37]/40">·</span>
+            <span className="mx-1.5 text-[#475569]">·</span>
             <span>المختبر: {activeLabNow.length > 0 ? 'يعمل' : 'متاح'}</span>
-            <span className="mx-1.5 text-[#D4AF37]/40">·</span>
+            <span className="mx-1.5 text-[#475569]">·</span>
             <span>الحيوانات: {activePetNow.length > 0 ? 'يعمل' : 'متاح'}</span>
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-[#B8A88A] tabular-nums shrink-0">
+        <div className="flex items-center gap-4 text-xs text-[#94A3B8] tabular-nums shrink-0">
           <span className="inline-flex items-center gap-1.5">
-            <Hammer className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Hammer className="w-3.5 h-3.5 text-[#FBBF24]" />
             {calc.activeBuilderTimersCount}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <FlaskConical className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <FlaskConical className="w-3.5 h-3.5 text-[#38BDF8]" />
             {calc.activeLabTimersCount}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
             {calc.activePetTimersCount}
           </span>
         </div>
@@ -167,11 +169,11 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
 
       {displayed.length === 0 ? (
         <div className="py-10 text-center">
-          <Clock className="w-8 h-8 text-[#D4AF37]/40 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-[#F5EFE0]">
+          <Clock className="w-8 h-8 text-[#38BDF8]/40 mx-auto mb-2" />
+          <p className="text-sm font-semibold text-[#F8FAFC]">
             لا توجد ترقيات جارية في ملف التصدير الحالي
           </p>
-          <p className="text-xs text-[#B8A88A] mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             عند استيراد JSON أثناء عمل العمال أو المختبر ستظهر هنا العدّادات بالثانية تلقائياً.
           </p>
         </div>
@@ -187,7 +189,7 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
         <button
           type="button"
           onClick={onShowAll}
-          className="mt-4 w-full min-h-[44px] rounded-xl border border-[#D4AF37]/25 bg-[#1B1713] text-sm font-semibold text-[#F0CE6E] hover:bg-[#D4AF37]/10 transition-colors"
+          className="mt-4 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/30 bg-[#18223A] text-sm font-semibold text-[#7DD3FC] hover:bg-[#38BDF8]/15 transition-colors"
         >
           عرض جميع العدّادات ({calc.activeTimers.length})
         </button>

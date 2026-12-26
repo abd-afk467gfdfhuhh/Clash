@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'ملوك كلاش',
           description:
             'تطبيق عربي لمتابعة 5 قرى Clash of Clans واستيراد JSON مع عدّادات العمال وحساب وقت الماكس.',
-          theme_color: '#0A0908',
-          background_color: '#090807',
+          theme_color: '#0B0F1A',
+          background_color: '#0B0F1A',
           display: 'standalone',
           orientation: 'portrait-primary',
           dir: 'rtl',

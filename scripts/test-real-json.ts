@@ -212,6 +212,8 @@ assert.equal(calcLabBottleneck.maxTimeWithLabSeconds, calcLabBottleneck.labTotal
 
 // 7. Test TH19 support (must NOT clamp to TH18!)
 assert.equal(COC_DB.maxTownHall, 19, 'Database maxTownHall must be 19');
+assert.equal(COC_DB.townHall.imagesByTH['19'], '/coc-icons/th-19-v2.jpg', 'TH19 must have its own dedicated image');
+assert.notEqual(COC_DB.townHall.imagesByTH['19'], COC_DB.townHall.imagesByTH['18'], 'TH19 image must differ from TH18');
 assert.equal(COC_DB.entities[28000000].maxLevelByTH['19'], 115, 'BK TH19 max must be 115');
 assert.equal(COC_DB.entities[28000001].maxLevelByTH['19'], 115, 'AQ TH19 max must be 115');
 assert.equal(COC_DB.entities[28000006].maxLevelByTH['19'], 100, 'MP TH19 max must be 100');
@@ -225,7 +227,46 @@ assert.equal(COC_DB.entities[1000012].availByTH?.['19']?.count, 5, 'TH19 must al
 assert.equal(COC_DB.entities[1000012].maxLevelByTH['19'], 17, 'Air Defense TH19 max must be 17');
 assert.equal(COC_DB.entities[1000021].maxLevelByTH['19'], 14, 'X-Bow TH19 max must be 14');
 assert.equal(COC_DB.entities[1000019].maxLevelByTH['19'], 18, 'Hidden Tesla TH19 max must be 18');
+assert.equal(COC_DB.entities[1000085].maxLevelByTH['19'], 5, 'Ricochet Cannon TH19 max must be 5');
+assert.equal(COC_DB.entities[1000084].maxLevelByTH['19'], 5, 'Multi-Archer Tower TH19 max must be 5');
+assert.equal(COC_DB.entities[1000079].maxLevelByTH['19'], 4, 'Multi-Gear Tower TH19 max must be 4');
+assert.equal(COC_DB.entities[12000005].maxLevelByTH['19'], 14, 'Air Bomb TH19 max must be 14');
+assert.equal(COC_DB.entities[1000004].maxLevelByTH['19'], 18, 'Gold Mine TH19 max must be 18');
+assert.equal(COC_DB.entities[1000002].maxLevelByTH['19'], 18, 'Elixir Collector TH19 max must be 18');
+assert.equal(COC_DB.entities[1000023].maxLevelByTH['19'], 12, 'DE Drill TH19 max must be 12');
+assert.equal(COC_DB.entities[107000001].maxLevelByTH['19'], 10, 'Smasher TH19 max must be 10');
+assert.equal(COC_DB.entities[1900001].maxLevelByTH['19'], 2, 'Firecracker Tower TH19 max must be 2');
+assert.equal(COC_DB.entities[1900001].availByTH?.['19']?.count, 2, 'TH19 must have 2 Firecracker Towers');
+assert.equal(COC_DB.entities[1900001].icon, '/coc-icons/firecracker-tower.jpg', 'Firecracker Tower icon must exist');
+assert.equal(COC_DB.entities[1900002].maxLevelByTH['19'], 2, 'Spiky Tower TH19 max must be 2');
+assert.equal(COC_DB.entities[1900002].availByTH?.['19']?.count, 2, 'TH19 must have 2 Spiky Towers');
+assert.equal(COC_DB.entities[1900002].icon, '/coc-icons/spiky-tower.jpg', 'Spiky Tower icon must exist');
+assert.equal(COC_DB.entities[1000067].availByTH?.['18']?.count, 2, 'TH18 must still have 2 Scattershots');
+assert.equal(COC_DB.entities[1000067].maxLevelByTH['18'], 7, 'TH18 Scattershot max must remain 7');
+assert.equal(COC_DB.entities[1000067].availByTH?.['19']?.count, 0, 'TH19 must have 0 Scattershots (merged)');
+assert.equal(COC_DB.entities[1000067].maxLevelByTH['19'], 0, 'TH19 Scattershot max must be 0');
 assert.equal(COC_DB.entities[12000001].availByTH?.['19']?.count, 10, 'TH19 must allow 10 Spring Traps');
+
+// Verify Firecracker Tower consumes 1 Archer Tower + 1 Scattershot each (no phantom missing defenses)
+const fcMergeCheck = calculateVillage(
+  {
+    tag: '#FCMERGE',
+    timestamp: nowSec,
+    buildings: [
+      { data: 1000001, lvl: 19 },
+      { data: 1900001, lvl: 2, cnt: 2 },
+      { data: 1000084, lvl: 5, cnt: 3 },
+      { data: 1000079, lvl: 4, cnt: 1 },
+    ],
+  },
+  { builders: 6, goldPass: 0 },
+  nowMs,
+  nowMs
+);
+const fcArcher = fcMergeCheck.entities.find(e => e.dataId === 1000009);
+const fcScatter = fcMergeCheck.entities.find(e => e.dataId === 1000067);
+assert.equal(fcArcher?.missingCount ?? 0, 0, 'Merged Firecracker Towers must consume remaining Archer Towers');
+assert.equal(fcScatter?.missingCount ?? 0, 0, 'Merged Firecracker Towers must consume Scattershots');
 
 // Maxed TH18 village upgraded to TH19 must show real remaining TH19 upgrades
 const th19FromMax18 = calculateVillage(
@@ -307,5 +348,36 @@ assert.equal(maxTh19.maxTimeWithoutLabSeconds, 0, 'Maxed TH19 must have 0s build
 assert.equal(maxTh19.labTotalSeconds, 0, 'Maxed TH19 must have 0s lab time remaining');
 assert.equal(maxTh19.petHouseTotalSeconds, 0, 'Maxed TH19 must have 0s pet time remaining');
 assert.equal(Math.round(maxTh19.overallProgressPercent), 100, 'Maxed TH19 must be 100% complete');
+
+// 8. Verify Spell Factory 10 (confirmed from live screenshot) and Squad Barracks
+assert.equal(COC_DB.entities[1000020].maxLevelByTH['19'], 10, 'Spell Factory TH19 max must be 10');
+assert.equal(COC_DB.entities[1900003].maxLevelByTH['19'], 12, 'Squad Barracks TH19 max must be 12');
+assert.equal(COC_DB.entities[1900003].icon, '/coc-icons/squad-barracks.png', 'Squad Barracks icon must exist');
+
+// 9. Verify 6/6 busy builders are NEVER dropped even if new TH19 buildings have unmapped JSON IDs
+const live6BuildersSample: RawCoCExport = {
+  tag: '#LIVE6B',
+  timestamp: nowSec,
+  buildings: [
+    { data: 1000001, lvl: 19 },
+    { data: 1000014, lvl: 14, timer: 2 * 86400 + 19 * 3600 }, // Clan Castle 2d 19h
+    { data: 1000084, lvl: 4, timer: 9 * 86400 + 6 * 3600 }, // Multi-Archer Tower 9d 6h
+    { data: 1000021, lvl: 13, timer: 10 * 86400 + 11 * 3600 }, // X-Bow 10d 11h
+    { data: 1000021, lvl: 13, timer: 11 * 86400 + 17 * 3600 }, // X-Bow 11d 17h
+    // Unmapped future/new TH19 buildings with active timers!
+    { data: 1099901, lvl: 1, timer: 4 * 86400 + 3 * 3600 }, // e.g., Firecracker Tower 4d 3h
+    { data: 1099902, lvl: 11, timer: 5 * 86400 }, // e.g., Squad Barracks 5d
+    { data: 1099903, lvl: 0, timer: 15 * 86400 }, // e.g., Spiky Tower 15d (if 7th or Goblin Builder)
+  ],
+};
+const live6 = calculateVillage(live6BuildersSample, { builders: 6, goldPass: 0 }, nowMs, nowMs);
+console.log('\n=== UNMAPPED TH19 TIMERS TEST ===');
+console.log('Active builder timers captured:', live6.activeBuilderTimersCount);
+console.log('Unmapped IDs captured:', live6.unmappedItems.map(u => u.dataId));
+assert.equal(live6.activeBuilderTimersCount, 7, 'All 7 active timers (4 mapped + 3 unmapped) must be captured live');
+assert.equal(live6.unmappedItems.length, 3, 'Must expose all 3 unmapped TH19 IDs in Settings helper');
+assert.ok(live6.activeTimers.some(t => t.dataId === 1099901), 'Unmapped Firecracker timer must appear live');
+assert.ok(live6.activeTimers.some(t => t.dataId === 1099902), 'Unmapped Squad Barracks timer must appear live');
+assert.ok(live6.activeTimers.some(t => t.dataId === 1099903), 'Unmapped Spiky Tower timer must appear live');
 
 console.log('\nALL REAL CALCULATION TESTS PASSED!');

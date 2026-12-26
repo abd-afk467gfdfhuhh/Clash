@@ -86,38 +86,38 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-      {/* Royal Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#D4AF37]/20 bg-[#14110E] mb-6">
+      {/* Modern Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#24324E] bg-[#131B2E] mb-6 shadow-xl shadow-black/25">
         <img
           src={ROYAL_ART.banner}
-          alt="قلعة ملكية ليلية بإضاءة ذهبية"
+          alt="قلعة ملكية ليلية بإضاءة عصرية"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090807] via-[#090807]/75 to-[#090807]/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F1A] via-[#0F1524]/80 to-[#1E1B4B]/45" />
 
         <div className="relative p-6 sm:p-10 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6">
           <div className="max-w-xl">
-            <div className="text-xs font-semibold text-[#F0CE6E] mb-2">
+            <div className="text-xs font-semibold text-[#7DD3FC] mb-2">
               {village.name}
-              <span className="mx-2 text-[#D4AF37]/50">·</span>
+              <span className="mx-2 text-[#38BDF8]/50">·</span>
               استيراد فوري من اللعبة
             </div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold text-[#F5EFE0] leading-tight [text-wrap:balance]">
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-[#F8FAFC] leading-tight [text-wrap:balance]">
               استورد بيانات قريتك وافتح اللوحة مباشرة
             </h1>
-            <p className="mt-3 text-sm sm:text-base text-[#B8A88A] leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-[#94A3B8] leading-relaxed">
               بمجرد لصق JSON الرسمي من Clash of Clans أو رفع الملف، تختفي هذه الشاشة تلقائياً
               وتظهر عدّادات العمال بالثواني ووقت الماكس الحقيقي مع المختبر وبدونه.
             </p>
           </div>
 
-          <div className="hidden sm:flex items-center justify-center w-24 h-24 rounded-2xl border border-[#D4AF37]/25 bg-[#090807]/80 p-2 shrink-0">
+          <div className="hidden sm:flex items-center justify-center w-24 h-24 rounded-2xl border border-[#38BDF8]/30 bg-[#080C15]/85 overflow-hidden shrink-0">
             <img
               src={ROYAL_ART.townHall}
-              alt="قاعة المدينة الملكية"
+              alt="قاعة المدينة"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover"
             />
           </div>
         </div>
@@ -129,7 +129,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-[#F0CE6E] hover:text-[#F5EFE0] transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-[#7DD3FC] hover:text-[#F8FAFC] transition-colors"
           >
             <ArrowRight className="w-4 h-4" />
             <span>العودة إلى لوحة {village.name}</span>
@@ -149,15 +149,15 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           setIsDragging(false);
           handleFile(e.dataTransfer.files?.[0]);
         }}
-        className={`rounded-3xl bg-[#14110E] border p-5 sm:p-8 transition-colors ${
-          isDragging ? 'border-[#F0CE6E] bg-[#1B1713]' : 'border-[#D4AF37]/20'
+        className={`rounded-3xl bg-[#131B2E] border p-5 sm:p-8 transition-colors shadow-lg shadow-black/20 ${
+          isDragging ? 'border-[#38BDF8] bg-[#18223A]' : 'border-[#24324E]'
         }`}
       >
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-5">
           <button
             type="button"
             onClick={handleClipboardButton}
-            className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-3 text-sm font-bold text-[#090807] transition-colors hover:bg-[#F0CE6E]"
+            className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#38BDF8] to-[#6366F1] px-5 py-3 text-sm font-bold text-white shadow-sm shadow-[#38BDF8]/25 transition-opacity hover:opacity-90"
           >
             <ClipboardPaste className="w-4 h-4" />
             <span>لصق تلقائي من الحافظة</span>
@@ -166,7 +166,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="min-h-[48px] sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#1B1713] px-5 py-3 text-sm font-semibold text-[#F0CE6E] transition-colors hover:bg-[#D4AF37]/10 whitespace-nowrap"
+            className="min-h-[48px] sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#18223A] px-5 py-3 text-sm font-semibold text-[#7DD3FC] transition-colors hover:bg-[#38BDF8]/15 whitespace-nowrap"
           >
             <Upload className="w-4 h-4" />
             <span>رفع ملف JSON</span>
@@ -183,7 +183,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           />
         </div>
 
-        <label htmlFor="coc-json-input" className="block text-sm font-semibold text-[#F5EFE0] mb-2">
+        <label htmlFor="coc-json-input" className="block text-sm font-semibold text-[#F8FAFC] mb-2">
           أو الصق نص JSON هنا مباشرة
         </label>
         <textarea
@@ -194,7 +194,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           onChange={(e) => handleTextChange(e.target.value)}
           onPaste={handlePasteEvent}
           placeholder='{"tag":"#...","timestamp":...,"buildings":[...],"heroes":[...],"units":[...]}'
-          className="w-full rounded-2xl bg-[#090807] border border-[#D4AF37]/20 p-4 font-mono text-xs sm:text-sm text-[#F5EFE0] placeholder:text-[#7A6E58] focus:outline-none focus:border-[#D4AF37] resize-y"
+          className="w-full rounded-2xl bg-[#080C15] border border-[#24324E] p-4 font-mono text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#38BDF8] resize-y"
         />
 
         {error && (
@@ -208,7 +208,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
         )}
 
         <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="text-xs text-[#B8A88A]">
+          <div className="text-xs text-[#94A3B8]">
             تُستثنى الجدران والسوبر تشارج تلقائياً من جميع الحسابات.
           </div>
 
@@ -216,7 +216,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
             type="button"
             disabled={!text.trim()}
             onClick={() => attemptImport(text, false)}
-            className="min-h-[46px] inline-flex items-center justify-center rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-6 py-2.5 text-sm font-bold text-[#F0CE6E] transition-colors hover:bg-[#D4AF37]/25 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+            className="min-h-[46px] inline-flex items-center justify-center rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-6 py-2.5 text-sm font-bold text-[#7DD3FC] transition-colors hover:bg-[#38BDF8]/25 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
           >
             استيراد وعرض اللوحة
           </button>
@@ -225,24 +225,24 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
 
       {/* Concise In-Game Export Instructions */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-        <div className="rounded-2xl bg-[#14110E] border border-[#D4AF37]/15 p-4">
-          <div className="text-xs font-mono text-[#D4AF37] mb-1 tabular-nums">01</div>
-          <div className="font-bold text-[#F5EFE0] mb-1">افتح إعدادات اللعبة</div>
-          <p className="text-xs text-[#B8A88A] leading-relaxed">
+        <div className="rounded-2xl bg-[#131B2E] border border-[#24324E] p-4">
+          <div className="text-xs font-mono text-[#38BDF8] mb-1 tabular-nums">01</div>
+          <div className="font-bold text-[#F8FAFC] mb-1">افتح إعدادات اللعبة</div>
+          <p className="text-xs text-[#94A3B8] leading-relaxed">
             داخل Clash of Clans اضغط زر الإعدادات ثم اختر «مزيد من الإعدادات».
           </p>
         </div>
-        <div className="rounded-2xl bg-[#14110E] border border-[#D4AF37]/15 p-4">
-          <div className="text-xs font-mono text-[#D4AF37] mb-1 tabular-nums">02</div>
-          <div className="font-bold text-[#F5EFE0] mb-1">انسخ تصدير البيانات</div>
-          <p className="text-xs text-[#B8A88A] leading-relaxed">
+        <div className="rounded-2xl bg-[#131B2E] border border-[#24324E] p-4">
+          <div className="text-xs font-mono text-[#38BDF8] mb-1 tabular-nums">02</div>
+          <div className="font-bold text-[#F8FAFC] mb-1">انسخ تصدير البيانات</div>
+          <p className="text-xs text-[#94A3B8] leading-relaxed">
             انزل إلى قسم «تصدير البيانات» (Data Export) واضغط «نسخ» (Copy).
           </p>
         </div>
-        <div className="rounded-2xl bg-[#14110E] border border-[#D4AF37]/15 p-4">
-          <div className="text-xs font-mono text-[#D4AF37] mb-1 tabular-nums">03</div>
-          <div className="font-bold text-[#F5EFE0] mb-1">الصق وابدأ فوراً</div>
-          <p className="text-xs text-[#B8A88A] leading-relaxed">
+        <div className="rounded-2xl bg-[#131B2E] border border-[#24324E] p-4">
+          <div className="text-xs font-mono text-[#38BDF8] mb-1 tabular-nums">03</div>
+          <div className="font-bold text-[#F8FAFC] mb-1">الصق وابدأ فوراً</div>
+          <p className="text-xs text-[#94A3B8] leading-relaxed">
             اضغط «لصق تلقائي من الحافظة» وستُحفظ بياناتك على جهازك وتفتح اللوحة فوراً.
           </p>
         </div>

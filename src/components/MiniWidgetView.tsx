@@ -65,25 +65,25 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
   return (
     <div
       dir="rtl"
-      className="min-h-dvh bg-[#090807] text-[#F5EFE0] flex flex-col items-center justify-start p-3 sm:p-6 pt-safe pb-safe"
+      className="min-h-dvh bg-[#0B0F1A] text-[#F8FAFC] flex flex-col items-center justify-start p-3 sm:p-6 pt-safe pb-safe"
     >
       <div className="w-full max-w-md space-y-3">
         {/* Compact Widget Card */}
         <section
           aria-label="الويدجت المصغّر للتطويرات"
-          className="rounded-3xl bg-[#14110E] border border-[#D4AF37]/30 p-4 shadow-2xl"
+          className="rounded-3xl bg-[#131B2E] border border-[#24324E] p-4 shadow-2xl shadow-black/40"
         >
           {/* Widget Header */}
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#D4AF37]/15">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#24324E]">
             <div className="min-w-0">
-              <div className="text-sm font-extrabold text-[#F0CE6E] truncate">
+              <div className="text-sm font-extrabold text-[#7DD3FC] truncate">
                 تطويرات القرية الجارية
               </div>
-              <div className="text-[11px] text-[#B8A88A] tabular-nums">
+              <div className="text-[11px] text-[#94A3B8] tabular-nums">
                 {scope === 'all'
                   ? `${activeVillages.length} قرى مفعّلة`
                   : villages[activeIndex]?.name}
-                <span className="mx-1.5 text-[#D4AF37]/40">·</span>
+                <span className="mx-1.5 text-[#475569]">·</span>
                 {entries.length} ترقية نشطة
               </div>
             </div>
@@ -91,7 +91,7 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
             <button
               type="button"
               onClick={onExitWidget}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#D4AF37]/25 bg-[#090807] px-3 py-1.5 text-xs font-bold text-[#F0CE6E] hover:bg-[#D4AF37]/15 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/30 bg-[#080C15] px-3 py-1.5 text-xs font-bold text-[#7DD3FC] hover:bg-[#38BDF8]/15 transition-colors whitespace-nowrap shrink-0"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               <span>التطبيق</span>
@@ -99,14 +99,14 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
           </div>
 
           {/* Scope Toggle */}
-          <div className="mt-3 flex items-center gap-1 p-1 rounded-xl bg-[#090807] border border-[#D4AF37]/15">
+          <div className="mt-3 flex items-center gap-1 p-1 rounded-xl bg-[#080C15] border border-[#24324E]">
             <button
               type="button"
               onClick={() => setScope('all')}
-              className={`flex-1 min-h-[36px] rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`flex-1 min-h-[36px] rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                 scope === 'all'
-                  ? 'bg-[#D4AF37] text-[#090807]'
-                  : 'text-[#B8A88A] hover:text-[#F5EFE0]'
+                  ? 'bg-gradient-to-l from-[#38BDF8] to-[#6366F1] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
               كل القرى ({activeVillages.length})
@@ -114,10 +114,10 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
             <button
               type="button"
               onClick={() => setScope('active')}
-              className={`flex-1 min-h-[36px] rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+              className={`flex-1 min-h-[36px] rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                 scope === 'active'
-                  ? 'bg-[#D4AF37] text-[#090807]'
-                  : 'text-[#B8A88A] hover:text-[#F5EFE0]'
+                  ? 'bg-gradient-to-l from-[#38BDF8] to-[#6366F1] text-white'
+                  : 'text-[#94A3B8] hover:text-[#F8FAFC]'
               }`}
             >
               {villages[activeIndex]?.name}
@@ -134,8 +134,8 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
                   onClick={() => onSelectVillage(v.id)}
                   className={`min-h-[34px] px-3 rounded-lg text-[11px] font-bold border whitespace-nowrap shrink-0 transition-colors ${
                     v.id === activeIndex
-                      ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-[#F0CE6E]'
-                      : 'border-[#D4AF37]/15 bg-[#090807] text-[#B8A88A]'
+                      ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#7DD3FC]'
+                      : 'border-[#24324E] bg-[#080C15] text-[#94A3B8]'
                   }`}
                 >
                   {v.name}
@@ -145,14 +145,14 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
           )}
 
           {/* Active Timers Compact List */}
-          <div className="mt-3 divide-y divide-[#D4AF37]/10">
+          <div className="mt-3 divide-y divide-[#24324E]/70">
             {entries.length === 0 ? (
               <div className="py-10 text-center">
-                <Clock className="w-7 h-7 text-[#D4AF37]/40 mx-auto mb-2" />
-                <p className="text-xs font-bold text-[#F5EFE0]">
+                <Clock className="w-7 h-7 text-[#38BDF8]/40 mx-auto mb-2" />
+                <p className="text-xs font-bold text-[#F8FAFC]">
                   لا توجد ترقيات جارية حالياً
                 </p>
-                <p className="text-[11px] text-[#B8A88A] mt-1">
+                <p className="text-[11px] text-[#94A3B8] mt-1">
                   استورد JSON من اللعبة لعرض عدّادات التطوير هنا مباشرة.
                 </p>
               </div>
@@ -180,16 +180,16 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
                       src={entry.timer.icon}
                       alt={entry.timer.nameAr}
                       category={entry.timer.category}
-                      className="w-10 h-10 rounded-xl bg-[#090807] border border-[#D4AF37]/20 flex items-center justify-center overflow-hidden shrink-0"
+                      className="w-10 h-10 rounded-xl bg-[#080C15] border border-[#24324E] flex items-center justify-center overflow-hidden shrink-0"
                     />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
-                        <div className="text-xs font-bold text-[#F5EFE0] truncate">
+                        <div className="text-xs font-bold text-[#F8FAFC] truncate">
                           {entry.timer.nameAr}
                         </div>
                         {finished ? (
-                          <span className="text-xs font-semibold text-[#B8A88A] shrink-0">
+                          <span className="text-xs font-semibold text-[#34D399] shrink-0">
                             منتهي
                           </span>
                         ) : (
@@ -202,10 +202,10 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
                                 key={tok.unit}
                                 className="inline-flex items-baseline gap-[1px]"
                               >
-                                <span className="font-mono text-xs font-bold text-[#F0CE6E]">
+                                <span className="font-mono text-xs font-bold text-[#34D399]">
                                   {tok.value}
                                 </span>
-                                <span className="text-[10px] font-bold text-[#F5EFE0]/80">
+                                <span className="text-[10px] font-bold text-[#94A3B8]">
                                   {tok.unit}
                                 </span>
                               </span>
@@ -214,8 +214,8 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
                         )}
                       </div>
 
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#B8A88A] tabular-nums">
-                        <TrackIcon className="w-3 h-3 text-[#D4AF37]/80 shrink-0" />
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#94A3B8] tabular-nums">
+                        <TrackIcon className="w-3 h-3 text-[#38BDF8] shrink-0" />
                         <span className="truncate">
                           {scope === 'all' ? `${entry.villageName} · ` : ''}
                           {entry.timer.isSupercharge
@@ -232,14 +232,14 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
         </section>
 
         {/* Honest compact Home Screen tip */}
-        <div className="rounded-2xl bg-[#14110E] border border-[#D4AF37]/15 p-3.5 text-[11px] text-[#B8A88A] leading-relaxed space-y-1.5">
-          <div className="font-bold text-[#F0CE6E]">إضافته على الشاشة الرئيسية</div>
+        <div className="rounded-2xl bg-[#131B2E] border border-[#24324E] p-3.5 text-[11px] text-[#94A3B8] leading-relaxed space-y-1.5">
+          <div className="font-bold text-[#7DD3FC]">إضافته على الشاشة الرئيسية</div>
           <p>
             من هذه الصفحة اضغط «إضافة إلى الشاشة الرئيسية» في المتصفح لتفتح التطويرات المصغّرة
             مباشرة كاختصار مستقل، أو اضغط مطولاً على أيقونة التطبيق على أندرويد واختر
             «التطويرات الجارية».
           </p>
-          <p className="text-[#B8A88A]/85">
+          <p className="text-[#64748B]">
             ملاحظة تقنية: الويدجت الحي المثبّت داخل سطح الشاشة الرئيسية نفسه (خارج المتصفح) لا
             تسمح به متصفحات أندرويد وآيفون لتطبيقات الويب (PWA)، بل يتطلب حزمة تطبيق أصلي (APK /
             IPA).

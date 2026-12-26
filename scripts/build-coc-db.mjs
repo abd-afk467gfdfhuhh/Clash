@@ -22,6 +22,7 @@ const ARABIC_NAMES = {
   'laboratory': 'المختبر',
   'pet-house': 'بيت الحيوانات',
   'spell-factory': 'مصنع التعاويذ',
+  'squad-barracks': 'ثكنات الفرق',
   'workshop': 'الورشة',
   // Resource Buildings
   'clan-castle': 'قلعة القبيلة',
@@ -57,6 +58,8 @@ const ARABIC_NAMES = {
   'super-wizard-tower': 'برج الساحر الخارق',
   'wizard-tower': 'برج الساحر',
   'x-bow': 'الأقواس المتقاطعة',
+  'firecracker-tower': 'برج المفرقعات',
+  'spiky-tower': 'برج الأشواك',
   // Guardians
   'logger': 'حارس الجذوع',
   'longshot': 'حارس القنص',
@@ -242,7 +245,14 @@ if (!townHall.levels.some((l) => l.level === 19)) {
     townHallRequired: 18,
   });
 }
-if (!townHall.imagesByTH[19] && townHall.imagesByTH[18]) {
+const TH19_CUSTOM_ICON_SRC = path.resolve('src/assets/images/town_hall_19_exact_1798324340912.jpg');
+const TH19_ICON_DEST = path.join(OUT_ICONS, 'th-19-v2.jpg');
+if (fs.existsSync(TH19_CUSTOM_ICON_SRC)) {
+  fs.copyFileSync(TH19_CUSTOM_ICON_SRC, TH19_ICON_DEST);
+  townHall.imagesByTH[19] = '/coc-icons/th-19-v2.jpg';
+} else if (!townHall.imagesByTH[19] && fs.existsSync(TH19_ICON_DEST)) {
+  townHall.imagesByTH[19] = '/coc-icons/th-19-v2.jpg';
+} else if (!townHall.imagesByTH[19] && townHall.imagesByTH[18]) {
   townHall.imagesByTH[19] = townHall.imagesByTH[18];
 }
 
@@ -263,6 +273,9 @@ const TH19_EXTRA_LEVELS = {
   'laboratory': [
     { level: 17, timeSeconds: 15 * 86400, cost: 30500000, resource: 'Elixir', townHallRequired: 19 },
   ],
+  'spell-factory': [
+    { level: 10, timeSeconds: 10 * 86400 + 12 * 3600, cost: 18500000, resource: 'Elixir', townHallRequired: 17 },
+  ],
   'clan-castle': [
     { level: 15, timeSeconds: 16 * 86400, cost: 31500000, resource: 'Elixir', townHallRequired: 19 },
   ],
@@ -275,6 +288,15 @@ const TH19_EXTRA_LEVELS = {
   'dark-elixir-storage': [
     { level: 14, timeSeconds: 13 * 86400, cost: 24000000, resource: 'Elixir', townHallRequired: 19 },
   ],
+  'gold-mine': [
+    { level: 18, timeSeconds: 3 * 86400, cost: 8500000, resource: 'Elixir', townHallRequired: 19 },
+  ],
+  'elixir-collector': [
+    { level: 18, timeSeconds: 3 * 86400, cost: 8500000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'dark-elixir-drill': [
+    { level: 12, timeSeconds: 6 * 86400 + 12 * 3600, cost: 12500000, resource: 'Elixir', townHallRequired: 19 },
+  ],
   'air-defense': [
     { level: 17, timeSeconds: 14 * 86400, cost: 28500000, resource: 'Gold', townHallRequired: 19 },
   ],
@@ -284,11 +306,31 @@ const TH19_EXTRA_LEVELS = {
   'hidden-tesla': [
     { level: 18, timeSeconds: 14 * 86400, cost: 27500000, resource: 'Gold', townHallRequired: 19 },
   ],
+  'ricochet-cannon': [
+    { level: 5, timeSeconds: 14 * 86400, cost: 28000000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'multi-archer-tower': [
+    { level: 5, timeSeconds: 14 * 86400 + 12 * 3600, cost: 29000000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'multi-gear-tower': [
+    { level: 4, timeSeconds: 14 * 86400 + 12 * 3600, cost: 30000000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'air-bomb': [
+    { level: 14, timeSeconds: 8 * 86400 + 12 * 3600, cost: 17500000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'smasher': [
+    { level: 6, timeSeconds: 12 * 86400, cost: 24000000, resource: 'Elixir', townHallRequired: 19 },
+    { level: 7, timeSeconds: 12 * 86400 + 12 * 3600, cost: 25000000, resource: 'Elixir', townHallRequired: 19 },
+    { level: 8, timeSeconds: 13 * 86400, cost: 26000000, resource: 'Elixir', townHallRequired: 19 },
+    { level: 9, timeSeconds: 13 * 86400 + 12 * 3600, cost: 27000000, resource: 'Elixir', townHallRequired: 19 },
+    { level: 10, timeSeconds: 14 * 86400, cost: 28000000, resource: 'Elixir', townHallRequired: 19 },
+  ],
 };
 
 const TH19_AVAIL_OVERRIDES = {
   'air-defense': { count: 5 }, // 5th Air Defense unlocked at TH19
   'spring-trap': { count: 10 }, // 10th Spring Trap unlocked at TH19
+  'scattershot': { count: 0 }, // Maxes at TH18; merged into Firecracker Towers at TH19
 };
 
 // Track hero hall caps & required TH mapping
@@ -503,6 +545,86 @@ for (const cfg of CATEGORY_CONFIG) {
       levels: normalLevels,
     };
   }
+}
+
+// Append verified TH19 new defenses (using non-colliding synthetic IDs until official export IDs are published)
+const TH19_CUSTOM_DEFENSES = [
+  {
+    dataId: 1900001,
+    id: 'firecracker-tower',
+    name: 'Firecracker Tower',
+    nameAr: ARABIC_NAMES['firecracker-tower'],
+    category: 'defense',
+    track: 'builder',
+    iconSrc: path.resolve('src/assets/images/firecracker_tower_icon_1798324986922.jpg'),
+    iconFile: 'firecracker-tower.jpg',
+    countAt19: 2,
+    levels: [
+      { level: 1, timeSeconds: 14 * 86400 + 12 * 3600, cost: 31000000, resource: 'Gold', townHallRequired: 19 },
+      { level: 2, timeSeconds: 15 * 86400, cost: 32000000, resource: 'Gold', townHallRequired: 19 },
+    ],
+  },
+  {
+    dataId: 1900002,
+    id: 'spiky-tower',
+    name: 'Spiky Tower',
+    nameAr: ARABIC_NAMES['spiky-tower'],
+    category: 'defense',
+    track: 'builder',
+    iconSrc: path.resolve('src/assets/images/spiky_tower_icon_1798324987060.jpg'),
+    iconFile: 'spiky-tower.jpg',
+    countAt19: 2,
+    levels: [
+      { level: 1, timeSeconds: 15 * 86400, cost: 500000, resource: 'Dark Elixir', townHallRequired: 19 },
+      { level: 2, timeSeconds: 15 * 86400 + 12 * 3600, cost: 510000, resource: 'Dark Elixir', townHallRequired: 19 },
+    ],
+  },
+  {
+    dataId: 1900003,
+    id: 'squad-barracks',
+    name: 'Squad Barracks',
+    nameAr: ARABIC_NAMES['squad-barracks'],
+    category: 'army',
+    track: 'builder',
+    iconSrc: path.resolve('public/assets/aistudio/CC-Squad-Barracks_74fc81bb.png'),
+    iconFile: 'squad-barracks.png',
+    countAt19: 1,
+    levels: [
+      // Level 12 verified at 16d base time; lower levels omitted until exact per-level times are published
+      { level: 12, timeSeconds: 16 * 86400, cost: 0, resource: 'Elixir', townHallRequired: 19 },
+    ],
+  },
+];
+
+for (const def of TH19_CUSTOM_DEFENSES) {
+  const dest = path.join(OUT_ICONS, def.iconFile);
+  if (fs.existsSync(def.iconSrc)) {
+    fs.copyFileSync(def.iconSrc, dest);
+  }
+  const iconPath = fs.existsSync(dest) ? `/coc-icons/${def.iconFile}` : null;
+  if (iconPath) copiedCount++;
+
+  const availByTH = {};
+  const maxLevelByTH = {};
+  for (let th = 1; th <= MAX_TOWN_HALL; th++) {
+    availByTH[th] = { count: th >= 19 ? def.countAt19 : 0 };
+    maxLevelByTH[th] = th >= 19 ? Math.max(...def.levels.map((l) => l.level)) : 0;
+  }
+
+  entities[def.dataId] = {
+    dataId: def.dataId,
+    id: def.id,
+    name: def.name,
+    nameAr: def.nameAr,
+    category: def.category,
+    track: def.track,
+    icon: iconPath,
+    maxLevel: Math.max(...def.levels.map((l) => l.level)),
+    totalPossibleTime: def.levels.reduce((s, l) => s + l.timeSeconds, 0),
+    availByTH,
+    maxLevelByTH,
+    levels: def.levels,
+  };
 }
 
 const db = {
