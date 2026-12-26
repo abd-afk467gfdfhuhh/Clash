@@ -2,7 +2,6 @@
   "appId": "com.molookclash.app",
   "appName": "ملوك كلاش",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
