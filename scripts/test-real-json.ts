@@ -210,4 +210,102 @@ assert.equal(calcLabBottleneck.maxTimeWithoutLabSeconds, 0);
 assert.ok(calcLabBottleneck.maxTimeWithLabSeconds > 0, 'With Lab must reflect remaining Lab queue');
 assert.equal(calcLabBottleneck.maxTimeWithLabSeconds, calcLabBottleneck.labTotalSeconds);
 
+// 7. Test TH19 support (must NOT clamp to TH18!)
+assert.equal(COC_DB.maxTownHall, 19, 'Database maxTownHall must be 19');
+assert.equal(COC_DB.entities[28000000].maxLevelByTH['19'], 115, 'BK TH19 max must be 115');
+assert.equal(COC_DB.entities[28000001].maxLevelByTH['19'], 115, 'AQ TH19 max must be 115');
+assert.equal(COC_DB.entities[28000006].maxLevelByTH['19'], 100, 'MP TH19 max must be 100');
+assert.equal(COC_DB.entities[28000002].maxLevelByTH['19'], 90, 'GW TH19 max must be 90');
+assert.equal(COC_DB.entities[28000004].maxLevelByTH['19'], 60, 'RC TH19 max must be 60');
+assert.equal(COC_DB.entities[28000007].maxLevelByTH['19'], 30, 'DD TH19 max must be 30');
+assert.equal(COC_DB.entities[1000071].maxLevelByTH['19'], 13, 'Hero Hall TH19 max must be 13');
+assert.equal(COC_DB.entities[1000007].maxLevelByTH['19'], 17, 'Lab TH19 max must be 17');
+assert.equal(COC_DB.entities[1000014].maxLevelByTH['19'], 15, 'Clan Castle TH19 max must be 15');
+assert.equal(COC_DB.entities[1000012].availByTH?.['19']?.count, 5, 'TH19 must allow 5 Air Defenses');
+assert.equal(COC_DB.entities[1000012].maxLevelByTH['19'], 17, 'Air Defense TH19 max must be 17');
+assert.equal(COC_DB.entities[1000021].maxLevelByTH['19'], 14, 'X-Bow TH19 max must be 14');
+assert.equal(COC_DB.entities[1000019].maxLevelByTH['19'], 18, 'Hidden Tesla TH19 max must be 18');
+assert.equal(COC_DB.entities[12000001].availByTH?.['19']?.count, 10, 'TH19 must allow 10 Spring Traps');
+
+// Maxed TH18 village upgraded to TH19 must show real remaining TH19 upgrades
+const th19FromMax18 = calculateVillage(
+  {
+    tag: '#FRESH19',
+    timestamp: nowSec,
+    buildings: maxedBuildings.filter(b => b.data !== 1000001).concat([{ data: 1000001, lvl: 19 }]),
+    traps: maxedTraps,
+    guardians: maxedGuardians,
+    heroes: maxedHeroes,
+    units: maxedUnits,
+    spells: maxedSpells,
+    siege_machines: maxedSiege,
+    pets: maxedPets,
+  },
+  { builders: 6, goldPass: 0 },
+  nowMs,
+  nowMs
+);
+console.log('\n=== TH19 FROM MAX TH18 TEST ===');
+console.log('Detected TH:', th19FromMax18.townHallLevel);
+console.log('Builder remaining (6b):', formatDurationAr(th19FromMax18.maxTimeWithoutLabSeconds));
+console.log('Upgrades remaining:', th19FromMax18.totalUpgradesRemaining);
+assert.equal(th19FromMax18.townHallLevel, 19, 'Must detect Town Hall 19 without clamping to 18');
+assert.ok(th19FromMax18.maxTimeWithoutLabSeconds > 0, 'Fresh TH19 from max TH18 must have remaining upgrade time');
+
+// Fully maxed TH19 (with 350 Level 20 Walls excluded) must yield 0s remaining!
+const max19Buildings: { data: number; lvl: number; cnt?: number }[] = [
+  { data: 1000001, lvl: 19 },
+  { data: 1000010, lvl: 20, cnt: 350 },
+];
+const max19Heroes: { data: number; lvl: number }[] = [];
+const max19Units: { data: number; lvl: number }[] = [];
+const max19Spells: { data: number; lvl: number }[] = [];
+const max19Siege: { data: number; lvl: number }[] = [];
+const max19Pets: { data: number; lvl: number }[] = [];
+const max19Traps: { data: number; lvl: number; cnt?: number }[] = [];
+const max19Guardians: { data: number; lvl: number; cnt?: number }[] = [];
+
+for (const e of Object.values(COC_DB.entities)) {
+  const maxL = e.maxLevelByTH['19'] || 0;
+  if (maxL === 0) continue;
+  const avail = e.availByTH?.['19'];
+  const cnt = avail ? (avail.countAfterMerges ?? avail.count) : 1;
+  if (cnt <= 0) continue;
+  if (e.category === 'hero') max19Heroes.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'troop') max19Units.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'spell') max19Spells.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'siege') max19Siege.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'pet') max19Pets.push({ data: e.dataId, lvl: maxL });
+  else if (e.category === 'trap') max19Traps.push({ data: e.dataId, lvl: maxL, cnt });
+  else if (e.category === 'guardian') max19Guardians.push({ data: e.dataId, lvl: maxL, cnt });
+  else max19Buildings.push({ data: e.dataId, lvl: maxL, cnt });
+}
+
+const maxTh19 = calculateVillage(
+  {
+    tag: '#MAXTH19',
+    timestamp: nowSec,
+    buildings: max19Buildings,
+    traps: max19Traps,
+    guardians: max19Guardians,
+    heroes: max19Heroes,
+    units: max19Units,
+    spells: max19Spells,
+    siege_machines: max19Siege,
+    pets: max19Pets,
+  },
+  { builders: 6, goldPass: 0 },
+  nowMs,
+  nowMs
+);
+console.log('\n=== MAXED TH19 TEST ===');
+console.log('TH:', maxTh19.townHallLevel, '| Excluded Walls:', maxTh19.excludedWallsCount);
+console.log('Builder remaining sec:', maxTh19.maxTimeWithoutLabSeconds, '| Progress:', maxTh19.overallProgressPercent.toFixed(2) + '%');
+assert.equal(maxTh19.townHallLevel, 19);
+assert.equal(maxTh19.excludedWallsCount, 350, 'Must exclude 350 Level 20 Walls');
+assert.equal(maxTh19.maxTimeWithoutLabSeconds, 0, 'Maxed TH19 must have 0s builder time remaining');
+assert.equal(maxTh19.labTotalSeconds, 0, 'Maxed TH19 must have 0s lab time remaining');
+assert.equal(maxTh19.petHouseTotalSeconds, 0, 'Maxed TH19 must have 0s pet time remaining');
+assert.equal(Math.round(maxTh19.overallProgressPercent), 100, 'Maxed TH19 must be 100% complete');
+
 console.log('\nALL REAL CALCULATION TESTS PASSED!');

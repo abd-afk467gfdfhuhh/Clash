@@ -17,7 +17,7 @@ export const COC_DB = dbRaw as unknown as CoCDatabase;
 export const WALL_DATA_ID = 1000010;
 export const TOWN_HALL_DATA_ID = 1000001;
 
-// Merged defense consumption mapping (TH16–TH18)
+// Merged defense consumption mapping (TH16–TH19)
 const RICOCHET_CANNON_ID = 1000085;
 const MULTI_ARCHER_TOWER_ID = 1000084;
 const MULTI_GEAR_TOWER_ID = 1000079;

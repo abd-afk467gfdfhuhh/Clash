@@ -230,6 +230,67 @@ for (const lv of thRaw.levels || []) {
   }
 }
 
+const MAX_TOWN_HALL = 19;
+
+// Append verified TH19 Town Hall level (Nov 2026 "Clash of Titans" update)
+if (!townHall.levels.some((l) => l.level === 19)) {
+  townHall.levels.push({
+    level: 19,
+    timeSeconds: 13 * 86400, // 13d verified
+    cost: 27000000,
+    resource: 'Gold',
+    townHallRequired: 18,
+  });
+}
+if (!townHall.imagesByTH[19] && townHall.imagesByTH[18]) {
+  townHall.imagesByTH[19] = townHall.imagesByTH[18];
+}
+
+// Verified TH19 Hero Hall 13 level caps & new entity levels (unverified new-building dataIds omitted)
+const TH19_HERO_CAPS = {
+  barbarianKing: 115,
+  archerQueen: 115,
+  minionPrince: 100,
+  grandWarden: 90,
+  royalChampion: 60,
+  dragonDuke: 30,
+};
+
+const TH19_EXTRA_LEVELS = {
+  'hero-hall': [
+    { level: 13, timeSeconds: 15 * 86400 + 12 * 3600, cost: 30500000, resource: 'Elixir', townHallRequired: 19 },
+  ],
+  'laboratory': [
+    { level: 17, timeSeconds: 15 * 86400, cost: 30500000, resource: 'Elixir', townHallRequired: 19 },
+  ],
+  'clan-castle': [
+    { level: 15, timeSeconds: 16 * 86400, cost: 31500000, resource: 'Elixir', townHallRequired: 19 },
+  ],
+  'gold-storage': [
+    { level: 20, timeSeconds: 11 * 86400, cost: 18000000, resource: 'Elixir', townHallRequired: 19 },
+  ],
+  'elixir-storage': [
+    { level: 20, timeSeconds: 11 * 86400, cost: 18000000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'dark-elixir-storage': [
+    { level: 14, timeSeconds: 13 * 86400, cost: 24000000, resource: 'Elixir', townHallRequired: 19 },
+  ],
+  'air-defense': [
+    { level: 17, timeSeconds: 14 * 86400, cost: 28500000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'x-bow': [
+    { level: 14, timeSeconds: 14 * 86400, cost: 28000000, resource: 'Gold', townHallRequired: 19 },
+  ],
+  'hidden-tesla': [
+    { level: 18, timeSeconds: 14 * 86400, cost: 27500000, resource: 'Gold', townHallRequired: 19 },
+  ],
+};
+
+const TH19_AVAIL_OVERRIDES = {
+  'air-defense': { count: 5 }, // 5th Air Defense unlocked at TH19
+  'spring-trap': { count: 10 }, // 10th Spring Trap unlocked at TH19
+};
+
 // Track hero hall caps & required TH mapping
 const heroHallCapsByTH = {};
 const heroHallRaw = JSON.parse(
@@ -244,8 +305,11 @@ for (const lv of heroHallRaw.levels || []) {
     heroHallCapsByTH[th] = lv.heroLevelCaps;
   }
 }
+heroHallLevelToTH[13] = 19;
+heroHallCapsByTH[19] = TH19_HERO_CAPS;
+
 // Fill lower THs cleanly
-for (let th = 1; th <= 18; th++) {
+for (let th = 1; th <= MAX_TOWN_HALL; th++) {
   if (!heroHallCapsByTH[th]) {
     let best = null;
     for (let t = th; t >= 1; t--) {
@@ -262,7 +326,7 @@ for (let th = 1; th <= 18; th++) {
 const buildMaxLevelByTH = (jsonPath, fallbackMinTH = 1) => {
   const j = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   const map = {};
-  for (let th = 1; th <= 18; th++) {
+  for (let th = 1; th <= MAX_TOWN_HALL; th++) {
     let maxL = 0;
     for (const lv of j.levels || []) {
       if (lv.supercharge) continue;
@@ -277,6 +341,9 @@ const buildMaxLevelByTH = (jsonPath, fallbackMinTH = 1) => {
 const labMaxByTH = buildMaxLevelByTH(path.join(DATA_HOME, 'army-buildings/laboratory.json'), 3);
 const petHouseMaxByTH = buildMaxLevelByTH(path.join(DATA_HOME, 'army-buildings/pet-house.json'), 14);
 const heroHallMaxByTH = buildMaxLevelByTH(path.join(DATA_HOME, 'army-buildings/hero-hall.json'), 7);
+labMaxByTH[19] = 17;
+heroHallMaxByTH[19] = 13;
+petHouseMaxByTH[19] = 12; // unchanged at TH19
 
 // Process all entity categories
 let copiedCount = 0;
@@ -352,7 +419,35 @@ for (const cfg of CATEGORY_CONFIG) {
     const iconPath = copyImage(preferredImg, `${raw.id}.png`);
     if (iconPath) copiedCount++;
 
-    // Build available count per TH
+    // Append verified TH19 levels where published
+    const extraLevels = TH19_EXTRA_LEVELS[raw.id];
+    if (extraLevels) {
+      for (const lv of extraLevels) {
+        if (!normalLevels.some((existing) => existing.level === lv.level)) {
+          normalLevels.push(lv);
+        }
+      }
+    }
+
+    // Extend heroes to verified TH19 Hero Hall 13 caps (8 days per level)
+    const heroCapKey = raw.id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    if (cfg.category === 'hero' && TH19_HERO_CAPS[heroCapKey]) {
+      const targetCap = TH19_HERO_CAPS[heroCapKey];
+      const currentMax = Math.max(...normalLevels.map((l) => l.level));
+      const lastResource = normalLevels[normalLevels.length - 1]?.resource || 'Dark Elixir';
+      for (let lv = currentMax + 1; lv <= targetCap; lv++) {
+        normalLevels.push({
+          level: lv,
+          timeSeconds: 8 * 86400, // 8d verified for all TH19 hero levels
+          cost: 0, // exact per-level cost omitted to avoid inventing unverified numbers
+          resource: lastResource,
+          townHallRequired: 19,
+          heroHallLevelRequired: 13,
+        });
+      }
+    }
+
+    // Build available count per TH (inherit TH18 -> TH19 when unchanged)
     const availByTH = {};
     if (Array.isArray(raw.availablePerTownHall)) {
       for (const a of raw.availablePerTownHall) {
@@ -361,12 +456,17 @@ for (const cfg of CATEGORY_CONFIG) {
           ...(a.countAfterMerges != null ? { countAfterMerges: a.countAfterMerges } : {}),
         };
       }
+      if (!availByTH[19] && availByTH[18]) {
+        availByTH[19] = { ...availByTH[18] };
+      }
+      if (TH19_AVAIL_OVERRIDES[raw.id]) {
+        availByTH[19] = { ...TH19_AVAIL_OVERRIDES[raw.id] };
+      }
     }
 
     // For heroes, derive exact cap per TH using hero-hall caps
-    const heroCapKey = raw.id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
     const maxLevelByTH = {};
-    for (let th = 1; th <= 18; th++) {
+    for (let th = 1; th <= MAX_TOWN_HALL; th++) {
       if (cfg.category === 'hero') {
         const cap = heroHallCapsByTH[th]?.[heroCapKey] || 0;
         const maxDbLvl = Math.max(...normalLevels.map((l) => l.level));
@@ -406,10 +506,10 @@ for (const cfg of CATEGORY_CONFIG) {
 }
 
 const db = {
-  version: 'clash-of-clans-data@0.19.1',
+  version: 'clash-of-clans-data@0.19.1+th19-verified',
   excludedDataIds: [1000010], // Walls
   excludedSuperchargeLevels: excludedSuperLevels,
-  maxTownHall: 18,
+  maxTownHall: MAX_TOWN_HALL,
   labMaxByTH,
   petHouseMaxByTH,
   heroHallMaxByTH,
