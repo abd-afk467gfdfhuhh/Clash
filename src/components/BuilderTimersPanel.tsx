@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hammer, FlaskConical, Sparkles, Clock, Bell, BellOff } from 'lucide-react';
+import { Hammer, FlaskConical, Sparkles, Clock, Bell, BellOff, RefreshCw } from 'lucide-react';
 import { formatTargetDateAr, getCountdownParts } from '../lib/cocEngine';
 import type { ActiveTimer, VillageCalculation } from '../types/village';
 import { BuildingArt } from './BuildingArt';
@@ -9,9 +9,21 @@ interface BuilderTimersPanelProps {
   nowMs: number;
   limit?: number;
   onShowAll?: () => void;
+  onQuickSync?: () => void;
   notificationsEnabled?: boolean;
   onToggleNotifications?: () => void;
   leadMinutes?: number;
+}
+
+function formatAgeAr(exportMs: number, nowMs: number): string {
+  const diffSec = Math.max(0, Math.floor((nowMs - exportMs) / 1000));
+  if (diffSec < 60) return 'الآن';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return mins === 1 ? 'منذ دقيقة' : mins === 2 ? 'منذ دقيقتين' : `منذ ${mins} د`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return hours === 1 ? 'منذ ساعة' : hours === 2 ? 'منذ ساعتين' : `منذ ${hours} س`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? 'منذ يوم' : days === 2 ? 'منذ يومين' : `منذ ${days} يوم`;
 }
 
 const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowMs }) => {
@@ -124,6 +136,7 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
   nowMs,
   limit,
   onShowAll,
+  onQuickSync,
   notificationsEnabled = false,
   onToggleNotifications,
   leadMinutes = 10,
@@ -160,9 +173,12 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
             <span className="mx-1.5 text-[#475569]">·</span>
             <span>الحيوانات: {activePetNow.length > 0 ? 'يعمل' : 'متاح'}</span>
           </p>
+          <p className="text-[11px] text-[#64748B] mt-1 tabular-nums">
+            آخر تحديث من ملف اللعبة: <span className="text-[#94A3B8] font-semibold">{formatAgeAr(calc.exportTimestampMs, nowMs)}</span>
+          </p>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4 text-xs text-[#94A3B8] tabular-nums shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-[#94A3B8] tabular-nums shrink-0">
           <span className="inline-flex items-center gap-1.5">
             <Hammer className="w-3.5 h-3.5 text-[#FBBF24]" />
             {calc.activeBuilderTimersCount}
@@ -175,6 +191,16 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
             <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
             {calc.activePetTimersCount}
           </span>
+          {onQuickSync && (
+            <button
+              type="button"
+              onClick={onQuickSync}
+              className="min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 text-[11px] font-bold text-[#7DD3FC] hover:bg-[#38BDF8]/25 transition-colors whitespace-nowrap"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>تحديث سريع</span>
+            </button>
+          )}
           {onToggleNotifications && (
             <button
               type="button"
@@ -208,7 +234,7 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
             لا توجد ترقيات جارية في ملف التصدير الحالي
           </p>
           <p className="text-xs text-[#94A3B8] mt-1">
-            عند استيراد JSON أثناء عمل العمال أو المختبر ستظهر هنا العدّادات بالثانية تلقائياً.
+            عند بدء ترقية جديدة داخل اللعبة: انسخ «تصدير البيانات» من إعدادات اللعبة ثم اضغط «تحديث سريع».
           </p>
         </div>
       ) : (
@@ -219,11 +245,15 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
         </div>
       )}
 
+      <div className="mt-3 pt-3 border-t border-[#24324E]/60 text-[11px] text-[#64748B] leading-relaxed">
+        ملاحظة: شركة Supercell لا تتيح مزامنة تلقائية لمؤقتات العمال؛ عند بدء أي ترقية جديدة انسخ JSON من إعدادات اللعبة واضغط «تحديث سريع».
+      </div>
+
       {limit && calc.activeTimers.length > limit && onShowAll && (
         <button
           type="button"
           onClick={onShowAll}
-          className="mt-4 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/30 bg-[#18223A] text-sm font-semibold text-[#7DD3FC] hover:bg-[#38BDF8]/15 transition-colors"
+          className="mt-3 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/30 bg-[#18223A] text-sm font-semibold text-[#7DD3FC] hover:bg-[#38BDF8]/15 transition-colors"
         >
           عرض جميع العدّادات ({calc.activeTimers.length})
         </button>

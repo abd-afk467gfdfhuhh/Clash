@@ -16,6 +16,7 @@ import {
   COC_DB,
   formatDurationAr,
   formatShortTimeAr,
+  parseCoCExportJson,
 } from './lib/cocEngine';
 import {
   getDefaultVillageName,
@@ -235,6 +236,41 @@ export default function App() {
     setActiveTab('dashboard');
     setNowMs(importedAt);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleQuickSyncFromClipboard = async () => {
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (!clip || !clip.trim()) {
+        setForceImportView(true);
+        return;
+      }
+      const res = parseCoCExportJson(clip);
+      if (!res.ok) {
+        setForceImportView(true);
+        return;
+      }
+      const rawName = [res.data.name, res.data.playerName, res.data.villageName].find(
+        (val): val is string => typeof val === 'string' && val.trim().length > 0
+      );
+      handleImportSuccess(res.data, rawName?.trim().slice(0, 24));
+      const syncToast: TriggeredUpgradeAlert = {
+        alertKey: `sync-${Date.now()}`,
+        title: 'تمت مزامنة القرية بنجاح',
+        body: 'تم تحديث عدّادات العمال والمختبر ووقت الماكس من أحدث ملف تصدير.',
+        villageName: activeVillage.name,
+        timerNameAr: 'مزامنة القرية',
+        remainingMinutes: 0,
+      };
+      setActiveAlerts((prev) => [syncToast, ...prev].slice(0, 4));
+      const timeoutId = window.setTimeout(() => {
+        setActiveAlerts((prev) => prev.filter((a) => a.alertKey !== syncToast.alertKey));
+        alertTimeoutsRef.current = alertTimeoutsRef.current.filter((id) => id !== timeoutId);
+      }, 6000);
+      alertTimeoutsRef.current.push(timeoutId);
+    } catch {
+      setForceImportView(true);
+    }
   };
 
   const handleToggleNotifications = async (nextEnabled: boolean) => {
@@ -533,6 +569,9 @@ export default function App() {
                       nowMs={nowMs}
                       limit={6}
                       onShowAll={() => setActiveTab('timers')}
+                      onQuickSync={() => {
+                        void handleQuickSyncFromClipboard();
+                      }}
                       notificationsEnabled={notifPrefs.enabled}
                       leadMinutes={notifPrefs.leadMinutes}
                       onToggleNotifications={() => {
@@ -625,6 +664,9 @@ export default function App() {
               <BuilderTimersPanel
                 calc={calc}
                 nowMs={nowMs}
+                onQuickSync={() => {
+                  void handleQuickSyncFromClipboard();
+                }}
                 notificationsEnabled={notifPrefs.enabled}
                 leadMinutes={notifPrefs.leadMinutes}
                 onToggleNotifications={() => {
