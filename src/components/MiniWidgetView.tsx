@@ -181,6 +181,11 @@ export const MiniWidgetView: React.FC<MiniWidgetViewProps> = ({
                       alt={entry.timer.nameAr}
                       category={entry.timer.category}
                       className="w-10 h-10 rounded-xl bg-[#080C15] border border-[#24324E] flex items-center justify-center overflow-hidden shrink-0"
+                      imgClassName={
+                        entry.timer.icon?.endsWith('.jpg')
+                          ? 'w-full h-full object-cover'
+                          : 'w-full h-full object-contain p-1'
+                      }
                     />
 
                     <div className="min-w-0 flex-1">

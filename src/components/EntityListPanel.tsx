@@ -25,7 +25,7 @@ const LAB_CATEGORIES: EntityCategory[] = ['troop', 'spell', 'siege', 'pet'];
 export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) => {
   const allowedCats = mode === 'buildings' ? BUILDING_CATEGORIES : LAB_CATEGORIES;
   const [selectedCat, setSelectedCat] = useState<'all' | EntityCategory>('all');
-  const [onlyRemaining, setOnlyRemaining] = useState(true);
+  const [onlyRemaining, setOnlyRemaining] = useState(false);
   const [query, setQuery] = useState('');
 
   const availableCats = useMemo(() => {
@@ -35,7 +35,7 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return calc.entities.filter((row) => {
+    const items = calc.entities.filter((row) => {
       if (!allowedCats.includes(row.category)) return false;
       if (selectedCat !== 'all' && row.category !== selectedCat) return false;
       if (onlyRemaining && row.isMaxed && row.upgradingCount === 0) return false;
@@ -47,6 +47,13 @@ export const EntityListPanel: React.FC<EntityListPanelProps> = ({ calc, mode }) 
         return false;
       }
       return true;
+    });
+    // Show remaining/upgrading items first, followed by maxed items clearly labeled ماكس
+    return items.sort((a, b) => {
+      const aDone = a.isMaxed && a.upgradingCount === 0 ? 1 : 0;
+      const bDone = b.isMaxed && b.upgradingCount === 0 ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      return 0;
     });
   }, [calc.entities, allowedCats, selectedCat, onlyRemaining, query]);
 

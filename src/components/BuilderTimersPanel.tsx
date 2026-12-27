@@ -33,6 +33,11 @@ const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowM
         alt={timer.nameAr}
         category={timer.category}
         className="w-12 h-12 rounded-xl bg-[#080C15] border border-[#24324E] flex items-center justify-center overflow-hidden shrink-0"
+        imgClassName={
+          timer.icon?.endsWith('.jpg')
+            ? 'w-full h-full object-cover'
+            : 'w-full h-full object-contain p-1'
+        }
       />
 
       <div className="min-w-0 flex-1">

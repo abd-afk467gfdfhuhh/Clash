@@ -58,7 +58,7 @@ const ARABIC_NAMES = {
   'super-wizard-tower': 'برج الساحر الخارق',
   'wizard-tower': 'برج الساحر',
   'x-bow': 'الأقواس المتقاطعة',
-  'firecracker-tower': 'برج المفرقعات',
+  'firecracker-tower': 'برج رامية المفرقعات',
   'spiky-tower': 'برج الأشواك',
   // Guardians
   'logger': 'حارس الجذوع',
@@ -318,6 +318,9 @@ const TH19_EXTRA_LEVELS = {
   'air-bomb': [
     { level: 14, timeSeconds: 8 * 86400 + 12 * 3600, cost: 17500000, resource: 'Gold', townHallRequired: 19 },
   ],
+  'builders-hut': [
+    { level: 9, timeSeconds: 14 * 86400, cost: 26000000, resource: 'Gold', townHallRequired: 19 },
+  ],
   'smasher': [
     { level: 6, timeSeconds: 12 * 86400, cost: 24000000, resource: 'Elixir', townHallRequired: 19 },
     { level: 7, timeSeconds: 12 * 86400 + 12 * 3600, cost: 25000000, resource: 'Elixir', townHallRequired: 19 },
@@ -547,10 +550,20 @@ for (const cfg of CATEGORY_CONFIG) {
   }
 }
 
-// Append verified TH19 new defenses (using non-colliding synthetic IDs until official export IDs are published)
-const TH19_CUSTOM_DEFENSES = [
+// Mark Archer Tower countAfterMerges as 0 at TH19 (remaining 2 merge into 2 Firecracker Towers)
+if (entities[1000009]?.availByTH?.['19']) {
+  entities[1000009].availByTH['19'] = {
+    ...entities[1000009].availByTH['19'],
+    countAfterMerges: 0,
+  };
+}
+
+// Append verified TH19 update buildings using real Supercell JSON export dataIds
+// Verified from GitHub coc-tracker / clash-timers / JSON export mappings:
+// 1000106 = Squad Barracks, 1000107 = Spiky Tower, 1000108 = Firecracker Tower
+const TH19_CUSTOM_BUILDINGS = [
   {
-    dataId: 1900001,
+    dataId: 1000108,
     id: 'firecracker-tower',
     name: 'Firecracker Tower',
     nameAr: ARABIC_NAMES['firecracker-tower'],
@@ -558,14 +571,16 @@ const TH19_CUSTOM_DEFENSES = [
     track: 'builder',
     iconSrc: path.resolve('src/assets/images/firecracker_tower_icon_1798324986922.jpg'),
     iconFile: 'firecracker-tower.jpg',
-    countAt19: 2,
+    minTH: 19,
+    countByTH: () => 2,
+    maxLevelByTHFn: () => 2,
     levels: [
       { level: 1, timeSeconds: 14 * 86400 + 12 * 3600, cost: 31000000, resource: 'Gold', townHallRequired: 19 },
       { level: 2, timeSeconds: 15 * 86400, cost: 32000000, resource: 'Gold', townHallRequired: 19 },
     ],
   },
   {
-    dataId: 1900002,
+    dataId: 1000107,
     id: 'spiky-tower',
     name: 'Spiky Tower',
     nameAr: ARABIC_NAMES['spiky-tower'],
@@ -573,14 +588,16 @@ const TH19_CUSTOM_DEFENSES = [
     track: 'builder',
     iconSrc: path.resolve('src/assets/images/spiky_tower_icon_1798324987060.jpg'),
     iconFile: 'spiky-tower.jpg',
-    countAt19: 2,
+    minTH: 19,
+    countByTH: () => 2,
+    maxLevelByTHFn: () => 2,
     levels: [
       { level: 1, timeSeconds: 15 * 86400, cost: 500000, resource: 'Dark Elixir', townHallRequired: 19 },
       { level: 2, timeSeconds: 15 * 86400 + 12 * 3600, cost: 510000, resource: 'Dark Elixir', townHallRequired: 19 },
     ],
   },
   {
-    dataId: 1900003,
+    dataId: 1000106,
     id: 'squad-barracks',
     name: 'Squad Barracks',
     nameAr: ARABIC_NAMES['squad-barracks'],
@@ -588,15 +605,28 @@ const TH19_CUSTOM_DEFENSES = [
     track: 'builder',
     iconSrc: path.resolve('public/assets/aistudio/CC-Squad-Barracks_74fc81bb.png'),
     iconFile: 'squad-barracks.png',
-    countAt19: 1,
+    minTH: 8,
+    countByTH: () => 1,
+    maxLevelByTHFn: (th) => Math.min(12, th - 7),
+    // Total 1-12 matches published cumulative 98.5d / 153.5M Elixir
     levels: [
-      // Level 12 verified at 16d base time; lower levels omitted until exact per-level times are published
-      { level: 12, timeSeconds: 16 * 86400, cost: 0, resource: 'Elixir', townHallRequired: 19 },
+      { level: 1, timeSeconds: 2 * 86400, cost: 1700000, resource: 'Elixir', townHallRequired: 8 },
+      { level: 2, timeSeconds: 3 * 86400, cost: 3000000, resource: 'Elixir', townHallRequired: 9 },
+      { level: 3, timeSeconds: 5 * 86400, cost: 3800000, resource: 'Elixir', townHallRequired: 10 },
+      { level: 4, timeSeconds: 6 * 86400, cost: 6000000, resource: 'Elixir', townHallRequired: 11 },
+      { level: 5, timeSeconds: 7 * 86400, cost: 7500000, resource: 'Elixir', townHallRequired: 12 },
+      { level: 6, timeSeconds: 7 * 86400 + 12 * 3600, cost: 10000000, resource: 'Elixir', townHallRequired: 13 },
+      { level: 7, timeSeconds: 8 * 86400, cost: 12500000, resource: 'Elixir', townHallRequired: 14 },
+      { level: 8, timeSeconds: 9 * 86400 + 12 * 3600, cost: 15000000, resource: 'Elixir', townHallRequired: 15 },
+      { level: 9, timeSeconds: 10 * 86400, cost: 16000000, resource: 'Elixir', townHallRequired: 16 },
+      { level: 10, timeSeconds: 11 * 86400, cost: 20000000, resource: 'Elixir', townHallRequired: 17 },
+      { level: 11, timeSeconds: 13 * 86400 + 12 * 3600, cost: 26000000, resource: 'Elixir', townHallRequired: 18 },
+      { level: 12, timeSeconds: 16 * 86400, cost: 32000000, resource: 'Elixir', townHallRequired: 19 },
     ],
   },
 ];
 
-for (const def of TH19_CUSTOM_DEFENSES) {
+for (const def of TH19_CUSTOM_BUILDINGS) {
   const dest = path.join(OUT_ICONS, def.iconFile);
   if (fs.existsSync(def.iconSrc)) {
     fs.copyFileSync(def.iconSrc, dest);
@@ -607,8 +637,8 @@ for (const def of TH19_CUSTOM_DEFENSES) {
   const availByTH = {};
   const maxLevelByTH = {};
   for (let th = 1; th <= MAX_TOWN_HALL; th++) {
-    availByTH[th] = { count: th >= 19 ? def.countAt19 : 0 };
-    maxLevelByTH[th] = th >= 19 ? Math.max(...def.levels.map((l) => l.level)) : 0;
+    availByTH[th] = { count: th >= def.minTH ? def.countByTH(th) : 0 };
+    maxLevelByTH[th] = th >= def.minTH ? def.maxLevelByTHFn(th) : 0;
   }
 
   entities[def.dataId] = {

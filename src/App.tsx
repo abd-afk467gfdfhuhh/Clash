@@ -173,8 +173,16 @@ export default function App() {
 
   return (
     <div dir="rtl" className="min-h-dvh bg-[#0B0F1A] text-[#F8FAFC] flex flex-col">
-      {/* Top Bar — Clean 3-zone contract */}
+      {/* Top Bar — Supporter Strip + Clean 3-zone contract */}
       <header className="sticky top-0 z-40 border-b border-[#24324E]/80 bg-[#0B0F1A]/85 backdrop-blur-xl pt-safe">
+        <div className="border-b border-[#24324E]/60 bg-gradient-to-l from-[#18223A]/90 via-[#131B2E]/95 to-[#1E1B4B]/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#94A3B8]">
+            <span>الداعم الرئيسي للمشروع</span>
+            <span dir="ltr" className="font-mono font-bold text-[#FBBF24] tracking-wide">
+              @special_coc
+            </span>
+          </div>
+        </div>
         <div className="max-w-7xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
