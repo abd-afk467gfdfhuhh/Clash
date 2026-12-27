@@ -1,14 +1,27 @@
 import React, { useRef, useState } from 'react';
-import { ClipboardPaste, Upload, ArrowRight, ShieldAlert } from 'lucide-react';
+import { ClipboardPaste, Upload, ArrowRight, ShieldAlert, Tag } from 'lucide-react';
 import { parseCoCExportJson } from '../lib/cocEngine';
+import { isTagLikeName } from '../lib/playerLookup';
+import { isDefaultVillageName } from '../lib/storage';
 import type { RawCoCExport, VillageSlot } from '../types/village';
 import { ROYAL_ART } from './BuildingArt';
 
 interface ImportScreenProps {
   village: VillageSlot;
-  onImportSuccess: (data: RawCoCExport) => void;
+  onImportSuccess: (data: RawCoCExport, suggestedName?: string) => void;
   onCancel?: () => void;
   canCancel?: boolean;
+}
+
+function extractJsonVillageName(data: RawCoCExport): string | undefined {
+  const candidates = [data.name, data.playerName, data.villageName];
+  for (const val of candidates) {
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (trimmed.length > 0) return trimmed.slice(0, 24);
+    }
+  }
+  return undefined;
 }
 
 export const ImportScreen: React.FC<ImportScreenProps> = ({
@@ -17,6 +30,11 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
   onCancel,
   canCancel = false,
 }) => {
+  const [villageNameDraft, setVillageNameDraft] = useState(
+    isDefaultVillageName(village.name) || isTagLikeName(village.name, village.rawJson?.tag)
+      ? ''
+      : village.name
+  );
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -25,9 +43,11 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
   const attemptImport = (raw: string, silentIfInvalid = false) => {
     const res = parseCoCExportJson(raw);
     if (res.ok) {
+      const typedName = villageNameDraft.trim().slice(0, 24);
+      const suggestedName = typedName || extractJsonVillageName(res.data);
       setError(null);
       setText('');
-      onImportSuccess(res.data);
+      onImportSuccess(res.data, suggestedName);
       return true;
     }
     if (!silentIfInvalid) {
@@ -108,7 +128,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
             </h1>
             <p className="mt-3 text-sm sm:text-base text-[#94A3B8] leading-relaxed">
               بمجرد لصق JSON الرسمي من Clash of Clans أو رفع الملف، تختفي هذه الشاشة تلقائياً
-              وتظهر عدّادات العمال بالثواني ووقت الماكس الحقيقي مع المختبر وبدونه.
+              ويظهر اسم القرية (أو وسمها) مع عدّادات العمال وتنبيهات قبل الانتهاء بـ 10 دقائق.
             </p>
           </div>
 
@@ -153,6 +173,26 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           isDragging ? 'border-[#38BDF8] bg-[#18223A]' : 'border-[#24324E]'
         }`}
       >
+        {/* Optional Village Name Field */}
+        <div className="mb-5">
+          <label
+            htmlFor="coc-village-name-input"
+            className="flex items-center gap-1.5 text-sm font-semibold text-[#F8FAFC] mb-2"
+          >
+            <Tag className="w-4 h-4 text-[#FBBF24]" />
+            <span>اسم القرية (اختياري)</span>
+          </label>
+          <input
+            id="coc-village-name-input"
+            type="text"
+            maxLength={24}
+            value={villageNameDraft}
+            onChange={(e) => setVillageNameDraft(e.target.value)}
+            placeholder="مثال: الحساب الرئيسي (إن تركته فارغاً يُجلب اسم القرية تلقائياً من اللعبة)"
+            className="w-full min-h-[46px] rounded-xl bg-[#080C15] border border-[#24324E] px-4 text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#38BDF8]"
+          />
+        </div>
+
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-5">
           <button
             type="button"

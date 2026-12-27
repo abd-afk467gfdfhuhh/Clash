@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hammer, FlaskConical, Sparkles, Clock } from 'lucide-react';
+import { Hammer, FlaskConical, Sparkles, Clock, Bell, BellOff } from 'lucide-react';
 import { formatTargetDateAr, getCountdownParts } from '../lib/cocEngine';
 import type { ActiveTimer, VillageCalculation } from '../types/village';
 import { BuildingArt } from './BuildingArt';
@@ -9,6 +9,9 @@ interface BuilderTimersPanelProps {
   nowMs: number;
   limit?: number;
   onShowAll?: () => void;
+  notificationsEnabled?: boolean;
+  onToggleNotifications?: () => void;
+  leadMinutes?: number;
 }
 
 const TimerRow: React.FC<{ timer: ActiveTimer; nowMs: number }> = ({ timer, nowMs }) => {
@@ -121,6 +124,9 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
   nowMs,
   limit,
   onShowAll,
+  notificationsEnabled = false,
+  onToggleNotifications,
+  leadMinutes = 10,
 }) => {
   const activeBuildersNow = calc.activeTimers.filter(
     (t) => t.track === 'builder' && t.endTimeMs > nowMs
@@ -156,7 +162,7 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-[#94A3B8] tabular-nums shrink-0">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs text-[#94A3B8] tabular-nums shrink-0">
           <span className="inline-flex items-center gap-1.5">
             <Hammer className="w-3.5 h-3.5 text-[#FBBF24]" />
             {calc.activeBuilderTimersCount}
@@ -169,6 +175,29 @@ export const BuilderTimersPanel: React.FC<BuilderTimersPanelProps> = ({
             <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
             {calc.activePetTimersCount}
           </span>
+          {onToggleNotifications && (
+            <button
+              type="button"
+              onClick={onToggleNotifications}
+              title={
+                notificationsEnabled
+                  ? `إيقاف تنبيه قبل ${leadMinutes} دقائق`
+                  : `تفعيل تنبيه قبل ${leadMinutes} دقائق`
+              }
+              className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                notificationsEnabled
+                  ? 'border-[#34D399]/40 bg-[#34D399]/15 text-[#34D399] hover:bg-[#34D399]/25'
+                  : 'border-[#24324E] bg-[#080C15] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#38BDF8]/40'
+              }`}
+            >
+              {notificationsEnabled ? (
+                <Bell className="w-3.5 h-3.5" />
+              ) : (
+                <BellOff className="w-3.5 h-3.5" />
+              )}
+              <span>تنبيه {leadMinutes}د</span>
+            </button>
+          )}
         </div>
       </div>
 

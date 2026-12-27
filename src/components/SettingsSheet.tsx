@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Hammer, Crown, Upload, Trash2, Check, Copy } from 'lucide-react';
+import { Hammer, Crown, Upload, Trash2, Check, Copy, Bell, BellOff } from 'lucide-react';
 import { formatDurationAr } from '../lib/cocEngine';
+import type { NotificationPrefs } from '../lib/upgradeNotifications';
 import type {
   GoldPassTier,
   UnmappedExportEntry,
@@ -12,6 +13,10 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface SettingsSheetProps {
   village: VillageSlot;
   unmappedItems?: UnmappedExportEntry[];
+  notificationPrefs: NotificationPrefs;
+  notificationPermission: 'granted' | 'denied' | 'default' | 'unsupported';
+  onToggleNotifications: (enabled: boolean) => void;
+  onTestNotification: () => Promise<boolean>;
   onUpdateSettings: (settings: VillageSettings, applyAll: boolean) => void;
   onRename: (name: string) => void;
   onOpenImport: () => void;
@@ -28,6 +33,10 @@ const GOLD_PASS_OPTIONS: { value: GoldPassTier; label: string; hint: string }[] 
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   village,
   unmappedItems = [],
+  notificationPrefs,
+  notificationPermission,
+  onToggleNotifications,
+  onTestNotification,
   onUpdateSettings,
   onRename,
   onOpenImport,
@@ -37,6 +46,14 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const [applyAllFeedback, setApplyAllFeedback] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [copiedIds, setCopiedIds] = useState(false);
+  const [testState, setTestState] = useState<'idle' | 'sending' | 'sent' | 'denied'>('idle');
+
+  const handleSendTest = async () => {
+    setTestState('sending');
+    const ok = await onTestNotification();
+    setTestState(ok ? 'sent' : 'denied');
+    window.setTimeout(() => setTestState('idle'), 3500);
+  };
 
   const handleCopyUnmapped = async () => {
     const text = unmappedItems
@@ -157,6 +174,79 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             <span>تطبيق عدد العمال والجولد باس على القرى الـ 5 كلها</span>
           )}
         </button>
+      </div>
+
+      {/* 10-Minute Upgrade Finish Notifications */}
+      <div className="rounded-3xl bg-[#131B2E] border border-[#24324E] p-5 sm:p-6 shadow-lg shadow-black/20 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              {notificationPrefs.enabled ? (
+                <Bell className="w-5 h-5 text-[#34D399]" />
+              ) : (
+                <BellOff className="w-5 h-5 text-[#94A3B8]" />
+              )}
+              <h2 className="text-lg font-bold text-[#F8FAFC]">
+                إشعارات قبل انتهاء الترقية ({notificationPrefs.leadMinutes} دقائق)
+              </h2>
+            </div>
+            <p className="text-xs text-[#94A3B8] leading-relaxed">
+              يصلك تنبيه تلقائي قبل {notificationPrefs.leadMinutes} دقائق من انتهاء أي ترقية للبنّاء أو المختبر أو بيت الحيوانات في جميع قراك. على تطبيق الأندرويد يعمل التنبيه حتى لو كان التطبيق مغلقاً.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onToggleNotifications(!notificationPrefs.enabled)}
+            className={`min-h-[42px] px-4 rounded-xl border text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+              notificationPrefs.enabled
+                ? 'bg-[#34D399]/15 border-[#34D399]/45 text-[#34D399] hover:bg-[#34D399]/25'
+                : 'bg-[#080C15] border-[#24324E] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#38BDF8]/40'
+            }`}
+          >
+            {notificationPrefs.enabled ? 'مفعّلة' : 'متوقفة'}
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-[#24324E]/70">
+          <div className="text-xs">
+            {notificationPermission === 'granted' ? (
+              <span className="text-[#34D399] font-semibold">
+                إذن الإشعارات مفعّل على هذا الجهاز.
+              </span>
+            ) : notificationPermission === 'denied' ? (
+              <span className="text-[#FBBF24]">
+                تم حظر إشعارات النظام؛ فعّلها من إعدادات المتصفح أو التطبيق لتصلك بالخلفية.
+              </span>
+            ) : notificationPermission === 'unsupported' ? (
+              <span className="text-[#94A3B8]">
+                المتصفح لا يدعم إشعارات النظام؛ ستظهر التنبيهات داخل التطبيق مباشرة.
+              </span>
+            ) : (
+              <span className="text-[#94A3B8]">
+                اضغط «مفعّلة» أو «إشعار تجريبي» للسماح بوصول التنبيهات على جهازك.
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={testState === 'sending'}
+            onClick={handleSendTest}
+            className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#18223A] px-4 text-xs font-bold text-[#7DD3FC] hover:bg-[#38BDF8]/15 transition-colors whitespace-nowrap disabled:opacity-50"
+          >
+            <Bell className="w-3.5 h-3.5" />
+            <span>
+              {testState === 'sending'
+                ? 'جارٍ الإرسال...'
+                : testState === 'sent'
+                  ? 'تم إرسال الإشعار التجريبي'
+                  : testState === 'denied'
+                    ? 'تعذّر الإرسال (تحقق من الإذن)'
+                    : 'إرسال إشعار تجريبي'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Village Name & Data Actions */}

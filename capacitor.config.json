@@ -7,11 +7,11 @@
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#090807"
+    "backgroundColor": "#0B0F1A"
   },
   "ios": {
     "contentInset": "always",
-    "backgroundColor": "#090807",
+    "backgroundColor": "#0B0F1A",
     "preferredContentMode": "mobile"
   }
 }

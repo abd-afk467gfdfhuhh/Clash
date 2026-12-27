@@ -7,6 +7,11 @@ export const MAX_VILLAGES = 5;
 
 const DEFAULT_NAMES = ['القرية 1', 'القرية 2', 'القرية 3', 'القرية 4', 'القرية 5'];
 
+export function isDefaultVillageName(name: string): boolean {
+  const trimmed = name.trim();
+  return !trimmed || DEFAULT_NAMES.includes(trimmed);
+}
+
 export function createDefaultVillages(): VillageSlot[] {
   return Array.from({ length: MAX_VILLAGES }, (_, i) => ({
     id: i,

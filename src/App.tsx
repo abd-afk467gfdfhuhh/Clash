@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   Hammer,
@@ -8,6 +8,8 @@ import {
   Upload,
   WifiOff,
   Minimize2,
+  Bell,
+  X,
 } from 'lucide-react';
 import {
   calculateVillage,
@@ -16,12 +18,30 @@ import {
   formatShortTimeAr,
 } from './lib/cocEngine';
 import {
+  isDefaultVillageName,
   loadActiveSlotIndex,
   loadVillages,
   saveActiveSlotIndex,
   saveVillages,
 } from './lib/storage';
 import { syncNativeWidgetSnapshot } from './lib/nativeWidgetBridge';
+import {
+  fetchVillageNameByTag,
+  getCachedVillageName,
+  isTagLikeName,
+  normalizePlayerTag,
+} from './lib/playerLookup';
+import {
+  checkDueUpgradeAlerts,
+  getNotificationPermissionState,
+  loadNotificationPrefs,
+  requestUpgradeNotificationPermission,
+  saveNotificationPrefs,
+  sendTestUpgradeNotification,
+  syncNativeUpgradeNotifications,
+  type NotificationPrefs,
+  type TriggeredUpgradeAlert,
+} from './lib/upgradeNotifications';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import type { RawCoCExport, VillageSettings, VillageSlot } from './types/village';
 import { BuildingArt, ROYAL_ART } from './components/BuildingArt';
@@ -53,7 +73,19 @@ export default function App() {
     return new URLSearchParams(window.location.search).get('view') === 'widget';
   });
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
+  const [notifPerm, setNotifPerm] = useState<'granted' | 'denied' | 'default' | 'unsupported'>('default');
+  const [activeAlerts, setActiveAlerts] = useState<TriggeredUpgradeAlert[]>([]);
+  const alertTimeoutsRef = useRef<number[]>([]);
+  const lookedUpTagsRef = useRef<Set<string>>(new Set());
   const isOnline = useOnlineStatus();
+
+  useEffect(() => {
+    return () => {
+      alertTimeoutsRef.current.forEach((id) => window.clearTimeout(id));
+      alertTimeoutsRef.current = [];
+    };
+  }, []);
 
   // Persist villages & active slot + sync native Home Screen widget snapshot
   useEffect(() => {
@@ -61,15 +93,76 @@ export default function App() {
     syncNativeWidgetSnapshot(villages);
   }, [villages]);
 
+  // Automatically fetch real in-game village name for any slot still showing default or #TAG
+  useEffect(() => {
+    villages.forEach((v) => {
+      const rawTag = typeof v.rawJson?.tag === 'string' ? v.rawJson.tag : '';
+      const normTag = normalizePlayerTag(rawTag);
+      if (!normTag) return;
+      if (!isDefaultVillageName(v.name) && !isTagLikeName(v.name, rawTag)) return;
+
+      const attemptKey = `${v.id}:${normTag}`;
+      if (lookedUpTagsRef.current.has(attemptKey)) return;
+      lookedUpTagsRef.current.add(attemptKey);
+
+      void fetchVillageNameByTag(normTag).then((resolvedName) => {
+        if (!resolvedName) return;
+        setVillages((prev) =>
+          prev.map((slot) => {
+            if (slot.id !== v.id) return slot;
+            const slotTag = typeof slot.rawJson?.tag === 'string' ? slot.rawJson.tag : '';
+            if (normalizePlayerTag(slotTag) !== normTag) return slot;
+            if (!isDefaultVillageName(slot.name) && !isTagLikeName(slot.name, slotTag)) {
+              return slot;
+            }
+            return { ...slot, name: resolvedName };
+          })
+        );
+      });
+    });
+  }, [villages]);
+
   useEffect(() => {
     saveActiveSlotIndex(activeIndex);
   }, [activeIndex]);
+
+  // Load notification permission state on mount
+  useEffect(() => {
+    let mounted = true;
+    void getNotificationPermissionState().then((state) => {
+      if (mounted) setNotifPerm(state);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Persist notification settings & schedule background Android local notifications
+  useEffect(() => {
+    saveNotificationPrefs(notifPrefs);
+    void syncNativeUpgradeNotifications(villages, notifPrefs);
+  }, [villages, notifPrefs]);
 
   // Live 1-second timer tick for exact countdowns
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Check for upgrades entering the final 10-minute window every 10 seconds
+  const tenSecBucket = Math.floor(nowMs / 10000);
+  useEffect(() => {
+    const due = checkDueUpgradeAlerts(villages, notifPrefs, nowMs);
+    if (due.length === 0) return;
+    setActiveAlerts((prev) => [...due, ...prev].slice(0, 4));
+    const keys = new Set(due.map((a) => a.alertKey));
+    const timeoutId = window.setTimeout(() => {
+      setActiveAlerts((prev) => prev.filter((a) => !keys.has(a.alertKey)));
+      alertTimeoutsRef.current = alertTimeoutsRef.current.filter((id) => id !== timeoutId);
+    }, 15000);
+    alertTimeoutsRef.current.push(timeoutId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenSecBucket, villages, notifPrefs]);
 
   const activeVillage = villages[activeIndex] ?? villages[0];
 
@@ -103,18 +196,64 @@ export default function App() {
     );
   };
 
-  const handleImportSuccess = (data: RawCoCExport) => {
+  const handleImportSuccess = (data: RawCoCExport, suggestedName?: string) => {
     const importedAt = Date.now();
+    const cleanedSuggested = suggestedName?.trim().slice(0, 24);
+    const exportTag = typeof data.tag === 'string' ? normalizePlayerTag(data.tag) : '';
+    const cachedName = exportTag ? getCachedVillageName(exportTag) : null;
+
     setVillages((prev) =>
-      prev.map((v) =>
-        v.id === activeIndex ? { ...v, rawJson: data, importedAtMs: importedAt } : v
-      )
+      prev.map((v) => {
+        if (v.id !== activeIndex) return v;
+        const oldTag = typeof v.rawJson?.tag === 'string' ? v.rawJson.tag : '';
+        const keepExisting =
+          !isDefaultVillageName(v.name) && !isTagLikeName(v.name, oldTag);
+        const nextName =
+          cleanedSuggested ||
+          cachedName ||
+          (keepExisting ? v.name : `القرية ${v.id + 1}`);
+        return { ...v, name: nextName, rawJson: data, importedAtMs: importedAt };
+      })
     );
+
+    if (exportTag) {
+      lookedUpTagsRef.current.delete(`${activeIndex}:${exportTag}`);
+    }
+
     // Immediately hide paste/import screen and open the village dashboard directly!
     setForceImportView(false);
     setActiveTab('dashboard');
     setNowMs(importedAt);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleNotifications = async (nextEnabled: boolean) => {
+    if (nextEnabled) {
+      const perm = await requestUpgradeNotificationPermission();
+      setNotifPerm(perm);
+    }
+    setNotifPrefs((prev) => ({ ...prev, enabled: nextEnabled }));
+  };
+
+  const handleTestNotification = async (): Promise<boolean> => {
+    const ok = await sendTestUpgradeNotification(activeVillage.name);
+    const perm = await getNotificationPermissionState();
+    setNotifPerm(perm);
+    if (ok) {
+      const testAlert: TriggeredUpgradeAlert = {
+        alertKey: `test-${Date.now()}`,
+        title: 'تنبيه تجريبي — ملوك كلاش',
+        body: `${activeVillage.name}: ستصلك إشعارات مماثلة قبل ${notifPrefs.leadMinutes} دقائق من انتهاء كل ترقية.`,
+        villageName: activeVillage.name,
+        timerNameAr: 'تنبيه تجريبي',
+        remainingMinutes: notifPrefs.leadMinutes,
+      };
+      setActiveAlerts((prev) => [testAlert, ...prev].slice(0, 4));
+      window.setTimeout(() => {
+        setActiveAlerts((prev) => prev.filter((a) => a.alertKey !== testAlert.alertKey));
+      }, 10000);
+    }
+    return ok;
   };
 
   const handleUpdateSettings = (settings: VillageSettings, applyAll: boolean) => {
@@ -253,6 +392,7 @@ export default function App() {
       <main className="flex-1 pb-24 md:pb-12">
         {showImportScreen ? (
           <ImportScreen
+            key={activeVillage.id}
             village={activeVillage}
             onImportSuccess={handleImportSuccess}
             canCancel={Boolean(activeVillage.rawJson)}
@@ -264,6 +404,12 @@ export default function App() {
               key={activeVillage.id}
               village={activeVillage}
               unmappedItems={calc?.unmappedItems}
+              notificationPrefs={notifPrefs}
+              notificationPermission={notifPerm}
+              onToggleNotifications={(enabled) => {
+                void handleToggleNotifications(enabled);
+              }}
+              onTestNotification={handleTestNotification}
               onUpdateSettings={handleUpdateSettings}
               onRename={(name) => handleRenameVillage(activeIndex, name)}
               onOpenImport={() => setForceImportView(true)}
@@ -303,10 +449,14 @@ export default function App() {
                               سلاح {calc.townHallWeaponLevel}/{calc.townHallWeaponMax}
                             </>
                           )}
-                          <span className="mx-1.5 text-[#38BDF8]/40">·</span>
-                          <span dir="ltr" className="font-mono inline-block text-[#FBBF24]">
-                            {calc.tag}
-                          </span>
+                          {activeVillage.name !== calc.tag && (
+                            <>
+                              <span className="mx-1.5 text-[#38BDF8]/40">·</span>
+                              <span dir="ltr" className="font-mono inline-block text-[#FBBF24]">
+                                {calc.tag}
+                              </span>
+                            </>
+                          )}
                         </div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] truncate mt-0.5">
                           {activeVillage.name}
@@ -358,6 +508,11 @@ export default function App() {
                       nowMs={nowMs}
                       limit={6}
                       onShowAll={() => setActiveTab('timers')}
+                      notificationsEnabled={notifPrefs.enabled}
+                      leadMinutes={notifPrefs.leadMinutes}
+                      onToggleNotifications={() => {
+                        void handleToggleNotifications(!notifPrefs.enabled);
+                      }}
                     />
                   </div>
 
@@ -442,7 +597,15 @@ export default function App() {
             )}
 
             {activeTab === 'timers' && (
-              <BuilderTimersPanel calc={calc} nowMs={nowMs} />
+              <BuilderTimersPanel
+                calc={calc}
+                nowMs={nowMs}
+                notificationsEnabled={notifPrefs.enabled}
+                leadMinutes={notifPrefs.leadMinutes}
+                onToggleNotifications={() => {
+                  void handleToggleNotifications(!notifPrefs.enabled);
+                }}
+              />
             )}
 
             {activeTab === 'buildings' && (
@@ -455,6 +618,45 @@ export default function App() {
           </div>
         ) : null}
       </main>
+
+      {/* In-App 10-Minute Upgrade Alert Toasts */}
+      {activeAlerts.length > 0 && (
+        <div
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2.5"
+        >
+          {activeAlerts.map((alert) => (
+            <div
+              key={alert.alertKey}
+              className="flex items-start gap-3 rounded-2xl bg-[#131B2E]/95 border border-[#34D399]/50 p-4 shadow-2xl shadow-black/40 backdrop-blur-md"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#34D399]/15 border border-[#34D399]/35 flex items-center justify-center shrink-0">
+                <Bell className="w-4 h-4 text-[#34D399]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold text-[#F8FAFC] leading-snug">
+                  {alert.title}
+                </div>
+                <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+                  {alert.body}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="إغلاق التنبيه"
+                onClick={() =>
+                  setActiveAlerts((prev) =>
+                    prev.filter((item) => item.alertKey !== alert.alertKey)
+                  )
+                }
+                className="p-1 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#18223A] transition-colors shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Offline Notification */}
       {!isOnline && (

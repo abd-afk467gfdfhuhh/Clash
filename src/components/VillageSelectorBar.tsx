@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pencil, Check, X } from 'lucide-react';
+import { isTagLikeName } from '../lib/playerLookup';
 import type { VillageSlot } from '../types/village';
 
 interface VillageSelectorBarProps {
@@ -18,10 +19,15 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draftName, setDraftName] = useState('');
 
+  const getDisplayName = (slot: VillageSlot) =>
+    slot.rawJson?.tag && isTagLikeName(slot.name, slot.rawJson.tag)
+      ? `القرية ${slot.id + 1}`
+      : slot.name;
+
   const startEdit = (slot: VillageSlot, e: React.MouseEvent) => {
     e.stopPropagation();
     setEditingIndex(slot.id);
-    setDraftName(slot.name);
+    setDraftName(getDisplayName(slot));
   };
 
   const commitEdit = () => {
@@ -38,6 +44,7 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
           const isActive = slot.id === activeIndex;
           const isEditing = editingIndex === slot.id;
           const hasData = Boolean(slot.rawJson);
+          const displayName = getDisplayName(slot);
           const thEntry = hasData
             ? slot.rawJson?.buildings?.find((b) => Number(b.data) === 1000001)
             : null;
@@ -99,7 +106,7 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
                   : 'bg-[#131B2E] border-[#24324E] text-[#F8FAFC] hover:border-[#38BDF8]/50 hover:bg-[#18223A]'
               }`}
             >
-              <span className="text-sm font-bold truncate max-w-[120px]">{slot.name}</span>
+              <span className="text-sm font-bold truncate max-w-[120px]">{displayName}</span>
               {thEntry ? (
                 <span
                   className={`text-xs font-mono tabular-nums ${
@@ -123,7 +130,7 @@ export const VillageSelectorBar: React.FC<VillageSelectorBarProps> = ({
                     ? 'text-white/80 hover:text-white hover:bg-white/15'
                     : 'text-[#94A3B8]/70 hover:text-[#7DD3FC] hover:bg-white/5'
                 }`}
-                aria-label={`تعديل اسم ${slot.name}`}
+                aria-label={`تعديل اسم ${displayName}`}
               >
                 <Pencil className="w-3.5 h-3.5" />
               </button>
