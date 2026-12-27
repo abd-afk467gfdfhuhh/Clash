@@ -2,9 +2,13 @@ name: Build iOS IPA (Unsigned)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main, master ]
 
 env:
   CI: 'true'
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
 
 jobs:
   build-ios-ipa:
