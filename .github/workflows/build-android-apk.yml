@@ -39,6 +39,9 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Attach native Android Home Screen widget
+        run: node scripts/attach-android-widget.mjs
+
       - name: Prepare Android SDK licenses
         run: |
           SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"

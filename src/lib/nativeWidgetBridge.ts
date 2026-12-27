@@ -25,9 +25,27 @@ interface CapacitorWindow extends Window {
     Plugins?: {
       WidgetBridge?: {
         saveSnapshot?: (options: { json: string }) => Promise<void>;
+        requestPinWidget?: () => Promise<{ supported?: boolean; requested?: boolean }>;
       };
     };
   };
+}
+
+export function isNativeWidgetBridgeAvailable(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean((window as CapacitorWindow).Capacitor?.Plugins?.WidgetBridge?.requestPinWidget);
+}
+
+export async function requestPinNativeWidget(): Promise<'requested' | 'unsupported'> {
+  if (typeof window === 'undefined') return 'unsupported';
+  const plugin = (window as CapacitorWindow).Capacitor?.Plugins?.WidgetBridge;
+  if (!plugin?.requestPinWidget) return 'unsupported';
+  try {
+    const res = await plugin.requestPinWidget();
+    return res?.requested ? 'requested' : 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
 }
 
 /**

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#090807"
+    android:background="#0B0F1A"
+    android:layoutDirection="rtl"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -10,8 +12,9 @@
         android:id="@+id/widget_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="right"
         android:text="تطويرات القرية الجارية"
-        android:textColor="#F0CE6E"
+        android:textColor="#7DD3FC"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -20,8 +23,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
+        android:gravity="right"
         android:lineSpacingExtra="4dp"
         android:text="افتح التطبيق لاستيراد JSON القرية."
-        android:textColor="#F5EFE0"
+        android:textColor="#F8FAFC"
         android:textSize="12sp" />
 </LinearLayout>

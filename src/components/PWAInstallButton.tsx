@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
-import { Download, Share, PlusSquare, X, Smartphone, Minimize2 } from 'lucide-react';
+import { Download, Share, PlusSquare, X, Smartphone, Minimize2, CheckCircle2 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import {
+  isNativeWidgetBridgeAvailable,
+  requestPinNativeWidget,
+} from '../lib/nativeWidgetBridge';
 
 interface PWAInstallButtonProps {
   variant?: 'compact' | 'full' | 'hero';
@@ -13,8 +17,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
-
-  if (isInstalled) return null;
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
+  const nativeWidgetReady = isNativeWidgetBridgeAvailable();
 
   const buttonClass =
     variant === 'hero'
@@ -23,32 +27,56 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         ? 'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#18223A] px-3.5 py-2 text-xs font-bold text-[#7DD3FC] transition-colors hover:bg-[#38BDF8]/15 whitespace-nowrap shrink-0'
         : 'min-h-[48px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#38BDF8] to-[#6366F1] px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90';
 
-  const handleClick = () => {
-    if (isInstallable) {
-      void install();
+  const handleClick = async () => {
+    setPinNotice(null);
+
+    if (nativeWidgetReady) {
+      const result = await requestPinNativeWidget();
+      if (result === 'requested') {
+        setPinNotice('تم فتح نافذة تثبيت الويدجت على الشاشة الرئيسية.');
+        return;
+      }
+      setShowGuide(true);
       return;
     }
+
+    if (isInstallable) {
+      await install();
+      return;
+    }
+
     setShowGuide(true);
   };
 
   return (
     <>
-      <button type="button" onClick={handleClick} className={buttonClass}>
+      <button type="button" onClick={() => void handleClick()} className={buttonClass}>
         {variant === 'hero' ? (
           <Smartphone className="w-4 h-4" />
         ) : (
           <Download className="w-4 h-4" />
         )}
         <span>
-          {variant === 'hero'
-            ? 'إضافة للشاشة الرئيسية'
-            : isInstallable
-              ? 'إضافة إلى الشاشة الرئيسية'
-              : isIOS
-                ? 'إضافة إلى الشاشة الرئيسية (آيفون)'
-                : 'إضافة إلى الشاشة الرئيسية (أندرويد وآيفون)'}
+          {nativeWidgetReady
+            ? 'إضافة ويدجت للشاشة الرئيسية'
+            : variant === 'hero'
+              ? 'إضافة للشاشة الرئيسية'
+              : isInstalled
+                ? 'خيارات الشاشة الرئيسية والويدجت'
+                : isInstallable
+                  ? 'إضافة إلى الشاشة الرئيسية'
+                  : isIOS
+                    ? 'إضافة إلى الشاشة الرئيسية (آيفون)'
+                    : 'إضافة إلى الشاشة الرئيسية (أندرويد وآيفون)'}
         </span>
       </button>
+
+      {pinNotice && (
+        <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#34D399]">
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>{pinNotice}</span>
+        </div>
+      )}
 
       {showGuide && (
         <div
@@ -81,39 +109,49 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </button>
             </div>
 
-            <p className="text-xs text-[#94A3B8] mb-4 leading-relaxed">
-              أضف «ملوك كلاش» كأيقونة مستقلة على شاشة هاتفك لفتحه بملء الشاشة وبسرعة وبدون إنترنت.
-            </p>
+            {isInstalled && !nativeWidgetReady && (
+              <div className="mb-3 rounded-xl border border-[#34D399]/35 bg-[#34D399]/10 p-3 text-xs text-[#6EE7B7] font-semibold">
+                التطبيق مضاف بالفعل على جهازك. يمكنك إضافة الويدجت الحي أو فتح النافذة المصغّرة بالأسفل.
+              </div>
+            )}
 
             <div className="space-y-3 text-sm text-[#94A3B8] leading-relaxed">
               <div className="p-4 rounded-xl bg-[#0B0F1A] border border-[#24324E]">
-                <p className="font-bold text-[#7DD3FC] mb-2">على أندرويد (Chrome)</p>
+                <p className="font-bold text-[#7DD3FC] mb-2">ويدجت حي على شاشة الأندرويد</p>
                 <ol className="space-y-1.5 list-decimal list-inside text-xs sm:text-sm">
-                  <li>افتح قائمة المتصفح (النقاط الثلاث أعلى الشاشة).</li>
-                  <li>
-                    اضغط <span className="text-[#F8FAFC] font-semibold">تثبيت التطبيق</span> أو{' '}
-                    <span className="text-[#F8FAFC] font-semibold">الإضافة إلى الشاشة الرئيسية</span>.
-                  </li>
-                  <li>اضغط «إضافة» وستظهر الأيقونة فوراً على شاشتك.</li>
+                  <li>اضغط مطولاً على مكان فارغ في الشاشة الرئيسية للهاتف.</li>
+                  <li>اختر <span className="text-[#F8FAFC] font-semibold">الأدوات / Widgets</span>.</li>
+                  <li>ابحث عن <span className="text-[#F8FAFC] font-semibold">ملوك كلاش</span> واسحب الويدجت إلى شاشتك.</li>
                 </ol>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#0B0F1A] border border-[#24324E]">
-                <p className="font-bold text-[#7DD3FC] mb-2">على آيفون (Safari)</p>
-                <ol className="space-y-1.5 list-decimal list-inside text-xs sm:text-sm">
-                  <li className="flex items-center gap-1.5 flex-wrap">
-                    <span>اضغط زر المشاركة</span>
-                    <Share className="w-4 h-4 text-[#38BDF8] inline" />
-                    <span>في شريط Safari.</span>
-                  </li>
-                  <li className="flex items-center gap-1.5 flex-wrap">
-                    <span>اختر</span>
-                    <PlusSquare className="w-4 h-4 text-[#38BDF8] inline" />
-                    <span className="text-[#F8FAFC] font-semibold">إضافة إلى الشاشة الرئيسية</span>
-                  </li>
-                  <li>اضغط «إضافة» في أعلى الشاشة.</li>
-                </ol>
-              </div>
+              {!nativeWidgetReady && (
+                <>
+                  <div className="p-4 rounded-xl bg-[#0B0F1A] border border-[#24324E]">
+                    <p className="font-bold text-[#7DD3FC] mb-2">تثبيت التطبيق على أندرويد (Chrome)</p>
+                    <ol className="space-y-1.5 list-decimal list-inside text-xs sm:text-sm">
+                      <li>افتح قائمة المتصفح (النقاط الثلاث أعلى الشاشة).</li>
+                      <li>
+                        اضغط <span className="text-[#F8FAFC] font-semibold">تثبيت التطبيق</span> أو{' '}
+                        <span className="text-[#F8FAFC] font-semibold">الإضافة إلى الشاشة الرئيسية</span>.
+                      </li>
+                    </ol>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-[#0B0F1A] border border-[#24324E]">
+                    <p className="font-bold text-[#7DD3FC] mb-2">تثبيت التطبيق على آيفون (Safari)</p>
+                    <ol className="space-y-1.5 list-decimal list-inside text-xs sm:text-sm">
+                      <li className="flex items-center gap-1.5 flex-wrap">
+                        <span>اضغط زر المشاركة</span>
+                        <Share className="w-4 h-4 text-[#38BDF8] inline" />
+                        <span>ثم اختر</span>
+                        <PlusSquare className="w-4 h-4 text-[#38BDF8] inline" />
+                        <span className="text-[#F8FAFC] font-semibold">إضافة إلى الشاشة الرئيسية</span>.
+                      </li>
+                    </ol>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="mt-5 flex flex-col gap-2.5">
