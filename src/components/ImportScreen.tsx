@@ -1,8 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ClipboardPaste, Upload, ArrowRight, ShieldAlert, Tag } from 'lucide-react';
 import { parseCoCExportJson } from '../lib/cocEngine';
-import { isTagLikeName } from '../lib/playerLookup';
-import { isDefaultVillageName } from '../lib/storage';
 import type { RawCoCExport, VillageSlot } from '../types/village';
 import { ROYAL_ART } from './BuildingArt';
 
@@ -30,11 +28,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
   onCancel,
   canCancel = false,
 }) => {
-  const [villageNameDraft, setVillageNameDraft] = useState(
-    isDefaultVillageName(village.name) || isTagLikeName(village.name, village.rawJson?.tag)
-      ? ''
-      : village.name
-  );
+  const [villageNameDraft, setVillageNameDraft] = useState('');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);

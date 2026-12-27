@@ -20,6 +20,7 @@ interface SettingsSheetProps {
   onUpdateSettings: (settings: VillageSettings, applyAll: boolean) => void;
   onRename: (name: string) => void;
   onOpenImport: () => void;
+  onOpenWidget?: () => void;
   onClearVillage: () => void;
 }
 
@@ -40,6 +41,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   onUpdateSettings,
   onRename,
   onOpenImport,
+  onOpenWidget,
   onClearVillage,
 }) => {
   const [nameInput, setNameInput] = useState(village.name);
@@ -362,7 +364,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         <p className="text-xs text-[#94A3B8] leading-relaxed">
           يعمل التطبيق كتطبيق مستقل بملء الشاشة مع حفظ القرى الخمس على جهازك وبدون الحاجة لإنترنت بعد التثبيت.
         </p>
-        <PWAInstallButton />
+        <PWAInstallButton onOpenWidget={onOpenWidget} />
       </div>
 
       {/* Legal Disclaimer & Privacy Policy (Required for Google Play & App Store) */}

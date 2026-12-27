@@ -18,6 +18,7 @@ import {
   formatShortTimeAr,
 } from './lib/cocEngine';
 import {
+  getDefaultVillageName,
   isDefaultVillageName,
   loadActiveSlotIndex,
   loadVillages,
@@ -52,6 +53,7 @@ import { BuilderTimersPanel } from './components/BuilderTimersPanel';
 import { EntityListPanel } from './components/EntityListPanel';
 import { SettingsSheet } from './components/SettingsSheet';
 import { MiniWidgetView } from './components/MiniWidgetView';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 type TabKey = 'dashboard' | 'timers' | 'buildings' | 'lab' | 'settings';
 
@@ -205,19 +207,27 @@ export default function App() {
     setVillages((prev) =>
       prev.map((v) => {
         if (v.id !== activeIndex) return v;
-        const oldTag = typeof v.rawJson?.tag === 'string' ? v.rawJson.tag : '';
-        const keepExisting =
-          !isDefaultVillageName(v.name) && !isTagLikeName(v.name, oldTag);
+        const oldTag = typeof v.rawJson?.tag === 'string' ? normalizePlayerTag(v.rawJson.tag) : '';
+        const isEmptySlot = !v.rawJson;
+        const isDifferentVillage = Boolean(exportTag && oldTag && oldTag !== exportTag);
+        const keepSameVillageName =
+          !isEmptySlot &&
+          !isDifferentVillage &&
+          !isDefaultVillageName(v.name) &&
+          !isTagLikeName(v.name, oldTag);
         const nextName =
           cleanedSuggested ||
           cachedName ||
-          (keepExisting ? v.name : `القرية ${v.id + 1}`);
+          (keepSameVillageName ? v.name : getDefaultVillageName(v.id));
         return { ...v, name: nextName, rawJson: data, importedAtMs: importedAt };
       })
     );
 
-    if (exportTag) {
-      lookedUpTagsRef.current.delete(`${activeIndex}:${exportTag}`);
+    // Clear lookup history for this slot so the new village name is fetched immediately
+    for (const key of Array.from(lookedUpTagsRef.current)) {
+      if (key.startsWith(`${activeIndex}:`)) {
+        lookedUpTagsRef.current.delete(key);
+      }
     }
 
     // Immediately hide paste/import screen and open the village dashboard directly!
@@ -267,9 +277,16 @@ export default function App() {
   const handleClearVillage = () => {
     setVillages((prev) =>
       prev.map((v) =>
-        v.id === activeIndex ? { ...v, rawJson: null, importedAtMs: null } : v
+        v.id === activeIndex
+          ? { ...v, name: getDefaultVillageName(v.id), rawJson: null, importedAtMs: null }
+          : v
       )
     );
+    for (const key of Array.from(lookedUpTagsRef.current)) {
+      if (key.startsWith(`${activeIndex}:`)) {
+        lookedUpTagsRef.current.delete(key);
+      }
+    }
     setForceImportView(false);
     setActiveTab('dashboard');
   };
@@ -391,13 +408,18 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 pb-24 md:pb-12">
         {showImportScreen ? (
-          <ImportScreen
-            key={activeVillage.id}
-            village={activeVillage}
-            onImportSuccess={handleImportSuccess}
-            canCancel={Boolean(activeVillage.rawJson)}
-            onCancel={() => setForceImportView(false)}
-          />
+          <>
+            <ImportScreen
+              key={`${activeVillage.id}-${activeVillage.rawJson ? 'edit' : 'empty'}`}
+              village={activeVillage}
+              onImportSuccess={handleImportSuccess}
+              canCancel={Boolean(activeVillage.rawJson)}
+              onCancel={() => setForceImportView(false)}
+            />
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-8 flex justify-center">
+              <PWAInstallButton variant="hero" onOpenWidget={openWidgetMode} />
+            </div>
+          </>
         ) : activeTab === 'settings' ? (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
             <SettingsSheet
@@ -413,6 +435,7 @@ export default function App() {
               onUpdateSettings={handleUpdateSettings}
               onRename={(name) => handleRenameVillage(activeIndex, name)}
               onOpenImport={() => setForceImportView(true)}
+              onOpenWidget={openWidgetMode}
               onClearVillage={handleClearVillage}
             />
           </div>
@@ -476,6 +499,8 @@ export default function App() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <PWAInstallButton variant="hero" onOpenWidget={openWidgetMode} />
+
                       <button
                         type="button"
                         onClick={openWidgetMode}
